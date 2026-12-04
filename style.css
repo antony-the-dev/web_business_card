@@ -1189,7 +1189,7 @@ a:focus-visible {
     }
 
     .exp-group:nth-child(3) {
-        grid-area: 3 / 2;
+        grid-area: 3 / 1;
     }
 
     .exp-group:nth-child(4) {
@@ -1201,7 +1201,7 @@ a:focus-visible {
     }
 
     .exp-group:nth-child(6) {
-        grid-area: 3 / 1;
+        grid-area: 3 / 2;
     }
 }
 

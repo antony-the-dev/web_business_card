@@ -22,12 +22,12 @@
                 heading: "Expertise",
                 // Key order mirrors the visual order in index.html.
                 groups: {
+                    ai: { title: "AI Systems", items: ["LLM apps", "AI agents", "RAG", "Evals", "On-prem AI", "Claude Code", "MCP"] },
                     requirements: { title: "Requirements & Docs", items: ["BRD", "PRD", "SRS", "User Stories"] },
                     notations: { title: "Modeling & Architecture", items: ["BPMN", "UML", "System Architecture"] },
-                    diagramming: { title: "Design & Visual Tools", items: ["Miro", "Lucidchart", "Figma"] },
-                    api: { title: "APIs & Automation", items: ["REST API", "Swagger", "n8n", "AI Agents"] },
-                    query: { title: "Query & Technical", items: ["SQL", "JQL"] },
-                    delivery: { title: "Delivery & PM", items: ["Jira", "Confluence", "Notion", "ClickUp"] }
+                    api: { title: "APIs, Data & Automation", items: ["REST API", "Swagger", "SQL", "JQL", "n8n"] },
+                    delivery: { title: "Delivery & PM", items: ["Jira", "Confluence", "Notion", "ClickUp"] },
+                    diagramming: { title: "Design & Visual Tools", items: ["Miro", "Lucidchart", "Figma"] }
                 }
             },
             footer: { rights: "All rights reserved.", privacy: "Privacy Policy", status: "Applied AI · Business Analysis", statusMeta: "working with UA / EU / US teams" },
@@ -148,12 +148,12 @@
                 heading: "Експертиза",
                 // Key order mirrors the visual order in index.html.
                 groups: {
+                    ai: { title: "ШІ-системи", items: ["LLM-застосунки", "ШІ-агенти", "RAG", "Evals", "Локальний ШІ", "Claude Code", "MCP"] },
                     requirements: { title: "Вимоги та документація", items: ["BRD", "PRD", "SRS", "User Stories"] },
                     notations: { title: "Моделювання та архітектура", items: ["BPMN", "UML", "System Architecture"] },
-                    diagramming: { title: "Дизайн і візуальні інструменти", items: ["Miro", "Lucidchart", "Figma"] },
-                    api: { title: "API та автоматизація", items: ["REST API", "Swagger", "n8n", "AI Agents"] },
-                    query: { title: "Запити до даних", items: ["SQL", "JQL"] },
-                    delivery: { title: "Делівері та PM", items: ["Jira", "Confluence", "Notion", "ClickUp"] }
+                    api: { title: "API, дані та автоматизація", items: ["REST API", "Swagger", "SQL", "JQL", "n8n"] },
+                    delivery: { title: "Делівері та PM", items: ["Jira", "Confluence", "Notion", "ClickUp"] },
+                    diagramming: { title: "Дизайн і візуальні інструменти", items: ["Miro", "Lucidchart", "Figma"] }
                 }
             },
             footer: { rights: "Всі права захищені.", privacy: "Політика приватності", status: "Прикладний ШІ · бізнес-аналіз", statusMeta: "працюю з командами в Україні / ЄС / США" },
