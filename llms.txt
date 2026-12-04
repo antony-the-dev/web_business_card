@@ -1,0 +1,38 @@
+# Anton Lisachenko (Антон Лісаченко)
+
+> Business Analyst with 5 years of experience (7 in IT) and a background in project management. Classic business analysis, AI-native execution: requirements from pre-sale and discovery through to UAT and a clean handoff. Works in English and Ukrainian.
+
+- Site: https://alisachenko.com/
+- LinkedIn: https://www.linkedin.com/in/anton-lisachenko
+- Email: antonlisachenko@gmail.com
+
+## Pages
+
+- [Home](https://alisachenko.com/): profile, domains and expertise
+- [Portfolio](https://alisachenko.com/portfolio.html): business analysis artifacts in classic notations (BPMN 2.0, UML 2, DFD), prepared for the portfolio from typical processes and systems of my practice, with generic names and no client data
+- [CV (PDF)](https://alisachenko.com/CV_BA_Anton-Lisachenko.pdf)
+
+## Expertise
+
+- Requirements and documentation: BRD, PRD, SRS, user stories
+- Modeling and architecture: BPMN 2.0, UML, system architecture
+- APIs and automation: REST API, Swagger, n8n, AI agents
+- Query and technical: SQL, JQL
+- Delivery: Jira, Confluence, Notion, ClickUp
+- Currently working with: RAG search across project documentation, local LLMs for NDA-safe analysis, AI validation of specs
+
+## Domains
+
+SaaS, GovTech, Healthcare, Real Estate, Media, Advertising, Energy & Utilities, Blockchain & Crypto, Logistics
+
+## Portfolio
+
+- Nomenclature Approval Flow — UML sequence diagram (five lifelines, alt fragment)
+- Certificate Issuance from Registry Records — BPMN 2.0
+- Access Request & Approval — BPMN 2.0
+- Access Request — Lifecycle — UML state machine of the same request
+- Annual Reporting Flow — BPMN 2.0 collaboration with an external system
+- System Architecture — UML component diagram of a multi-tenant records platform
+- Records Platform — Data Model — logical ERD in crow's foot notation
+- Medallion Data Pipeline — data flow diagram (Gane–Sarson, level 1 with the level-0 context): Bronze → Silver → Gold feeding Apache Superset and Power BI
+- Spec & Story Validator — BPMN 2.0 process of a local LLM assistant that checks a spec or a user story against eight standards and golden stories and returns an audit, recommendations and suggested edits; the analyst decides
