@@ -638,6 +638,7 @@ h1 {
     font-size: 1.25rem;
     color: var(--muted);
     font-weight: 400;
+    text-wrap: balance;
 }
 
 #typed {
@@ -1097,8 +1098,9 @@ a:focus-visible {
         font-size: 2rem;
     }
 
+    /* Scales down on narrow phones so the two-part role stays on one line */
     .role {
-        font-size: 1.1rem;
+        font-size: min(1.1rem, 4.5vw);
     }
 
     .contact-links {
@@ -1125,7 +1127,7 @@ a:focus-visible {
     }
 
     #id-bar .id-role {
-        font-size: 1rem;
+        font-size: min(1rem, 4.1vw);
     }
 }
 

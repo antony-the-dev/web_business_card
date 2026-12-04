@@ -3,12 +3,12 @@
 (function () {
     var I18N = {
         en: {
-            meta: { title: "Anton Lisachenko — Business Analyst" },
+            meta: { title: "Anton Lisachenko — Applied AI Specialist · Business Analyst" },
             credo: { l1: "Classic business analysis.", l2: "AI-native execution." },
             cv: "Download CV",
             nav: { portfolio: "Portfolio" },
-            role: "Business Analyst",
-            typed: ["BPMN & UML modeling", "API & Data entity schemas", "Requirements engineering", "Pre-sale consulting", "Discovery to handoff"],
+            role: "Applied AI Specialist\u00a0· Business Analyst",
+            typed: ["LLM systems & AI agents", "Private on-prem AI & RAG", "Evals & quality checks", "Specs that pass acceptance", "Products from idea to release"],
             rail: { email: "email me", linkedin: "message me" },
             now: {
                 heading: "Currently working with",
@@ -30,7 +30,7 @@
                     delivery: { title: "Delivery & PM", items: ["Jira", "Confluence", "Notion", "ClickUp"] }
                 }
             },
-            footer: { rights: "All rights reserved.", privacy: "Privacy Policy", status: "Business Analyst", statusMeta: "working with UA / EU / US teams" },
+            footer: { rights: "All rights reserved.", privacy: "Privacy Policy", status: "Applied AI · Business Analysis", statusMeta: "working with UA / EU / US teams" },
             privacy: {
                 title: "Privacy Policy — Anton Lisachenko",
                 back: "Back to home",
@@ -129,12 +129,12 @@
             }
         },
         uk: {
-            meta: { title: "Антон Лісаченко — Бізнес-аналітик" },
+            meta: { title: "Антон Лісаченко — Applied AI Specialist · бізнес-аналітик" },
             credo: { l1: "Класичний бізнес-аналіз.", l2: "ШІ-орієнтоване виконання." },
             cv: "Завантажити CV",
             nav: { portfolio: "Портфоліо" },
-            role: "Бізнес-аналітик",
-            typed: ["BPMN та UML моделювання", "Схеми API та даних", "Інженерія вимог", "Консалтинг з препродажу", "Від дослідження до передачі"],
+            role: "Applied AI Specialist\u00a0· бізнес-аналітик",
+            typed: ["LLM-системи та ШІ-агенти", "Приватний локальний ШІ та RAG", "Оцінювання та перевірки якості", "Специфікації, що проходять приймання", "Продукти від ідеї до релізу"],
             rail: { email: "напишіть мені", linkedin: "напишіть в LinkedIn" },
             now: {
                 heading: "Зараз працюю з",
@@ -156,7 +156,7 @@
                     delivery: { title: "Делівері та PM", items: ["Jira", "Confluence", "Notion", "ClickUp"] }
                 }
             },
-            footer: { rights: "Всі права захищені.", privacy: "Політика приватності", status: "Бізнес-аналітик", statusMeta: "працюю з командами в Україні / ЄС / США" },
+            footer: { rights: "Всі права захищені.", privacy: "Політика приватності", status: "Прикладний ШІ · бізнес-аналіз", statusMeta: "працюю з командами в Україні / ЄС / США" },
             privacy: {
                 title: "Політика приватності — Антон Лісаченко",
                 back: "На головну",

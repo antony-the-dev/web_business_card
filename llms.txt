@@ -1,6 +1,8 @@
 # Anton Lisachenko (Антон Лісаченко)
 
-> Business Analyst with 5 years of experience (7 in IT) and a background in project management. Classic business analysis, AI-native execution: requirements from pre-sale and discovery through to UAT and a clean handoff. Works in English and Ukrainian.
+> Applied AI Specialist and Business Analyst with 7 years in IT; project manager and business analyst since 2019. Builds LLM systems, AI agents and private on-premise AI, and writes the requirements, acceptance checks and specifications behind them. Classic business analysis, AI-native execution. Works in English and Ukrainian.
+
+Українською: Антон Лісаченко — Applied AI Specialist і бізнес-аналітик, 7 років в ІТ, з 2019 року працює менеджером проєктів і бізнес-аналітиком. Створює LLM-системи, ШІ-агентів і приватний локальний ШІ та пише вимоги, критерії приймання і специфікації до них. Працює українською та англійською.
 
 - Site: https://alisachenko.com/
 - LinkedIn: https://www.linkedin.com/in/anton-lisachenko
@@ -8,9 +10,17 @@
 
 ## Pages
 
-- [Home](https://alisachenko.com/): profile, domains and expertise
+- [Home](https://alisachenko.com/): profile, focus, domains and expertise
 - [Portfolio](https://alisachenko.com/portfolio.html): business analysis artifacts in classic notations (BPMN 2.0, UML 2, DFD), prepared for the portfolio from typical processes and systems of my practice, with generic names and no client data
 - [CV (PDF)](https://alisachenko.com/CV_BA_Anton-Lisachenko.pdf)
+
+## Focus
+
+- LLM systems and AI agents
+- Private on-premise AI and RAG over your own documents
+- Evals and quality checks for LLM output
+- Specifications that pass acceptance
+- Products from idea to release
 
 ## Expertise
 

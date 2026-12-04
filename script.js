@@ -2,7 +2,7 @@
 // Phrases come from lang.js (window.TYPED_PHRASES); the inline array is a fallback.
 const phrases = (window.TYPED_PHRASES && window.TYPED_PHRASES.length)
     ? window.TYPED_PHRASES
-    : ["BPMN & UML modeling", "API & Data entity schemas", "Requirements engineering", "Pre-sale consulting", "Discovery to handoff"];
+    : ["LLM systems & AI agents", "Private on-prem AI & RAG", "Evals & quality checks", "Specs that pass acceptance", "Products from idea to release"];
 const targets = document.querySelectorAll("#typed, .id-typed");
 // Start on the full first phrase so the first paint never shows a half-typed word.
 let phraseIndex = 0; let charIndex = phrases[0].length; let deleting = true;
