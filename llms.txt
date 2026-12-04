@@ -24,7 +24,7 @@
 
 ## Expertise
 
-- AI systems: LLM apps, AI agents, RAG, evals, on-prem AI, Claude Code, MCP
+- AI systems: LLM apps, AI agents, RAG, evals, on-prem AI, MCP
 - Requirements and documentation: BRD, PRD, SRS, user stories
 - Modeling and architecture: BPMN 2.0, UML, system architecture
 - APIs, data and automation: REST API, Swagger, SQL, JQL, n8n

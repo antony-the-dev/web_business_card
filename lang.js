@@ -22,7 +22,7 @@
                 heading: "Expertise",
                 // Key order mirrors the visual order in index.html.
                 groups: {
-                    ai: { title: "AI Systems", items: ["LLM apps", "AI agents", "RAG", "Evals", "On-prem AI", "Claude Code", "MCP"] },
+                    ai: { title: "AI Systems", items: ["LLM apps", "AI agents", "RAG", "Evals", "On-prem AI", "MCP"] },
                     requirements: { title: "Requirements & Docs", items: ["BRD", "PRD", "SRS", "User Stories"] },
                     notations: { title: "Modeling & Architecture", items: ["BPMN", "UML", "System Architecture"] },
                     api: { title: "APIs, Data & Automation", items: ["REST API", "Swagger", "SQL", "JQL", "n8n"] },
@@ -148,7 +148,7 @@
                 heading: "Експертиза",
                 // Key order mirrors the visual order in index.html.
                 groups: {
-                    ai: { title: "ШІ-системи", items: ["LLM-застосунки", "ШІ-агенти", "RAG", "Evals", "Локальний ШІ", "Claude Code", "MCP"] },
+                    ai: { title: "ШІ-системи", items: ["LLM-застосунки", "ШІ-агенти", "RAG", "Evals", "Локальний ШІ", "MCP"] },
                     requirements: { title: "Вимоги та документація", items: ["BRD", "PRD", "SRS", "User Stories"] },
                     notations: { title: "Моделювання та архітектура", items: ["BPMN", "UML", "System Architecture"] },
                     api: { title: "API, дані та автоматизація", items: ["REST API", "Swagger", "SQL", "JQL", "n8n"] },
