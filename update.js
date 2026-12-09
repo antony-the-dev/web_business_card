@@ -1,8 +1,8 @@
 // update.js: the "new version in progress" home page.
 // Blocks blur in, the name decodes, then a build log runs on its own timer. The figure
 // is left alone: it rests and waits for the visitor's tap (figure.js handles taps).
-// Once the log is done the finale plays: the ticks flash in a wave, a beam of light
-// crosses the text and the release row decodes to "soon".
+// The log lands in about 3-4 s: the ticks flash in a wave, the heading shines once
+// and the release row decodes to "soon".
 (function () {
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var dict = (window.SITE_DICT && window.SITE_DICT.update) || {};
@@ -10,10 +10,8 @@
     var state = dict.state || { ok: "done", run: "in progress", soon: "soon" };
 
     var log = document.getElementById("up-log");
-    var bar = document.getElementById("up-bar");
     var status = document.getElementById("up-status");
     var GLYPHS = "01<>/{}[]#*+=_";
-    var FINAL_PCT = 92;
     var last = stages.length - 1;
 
     // ----- build log markup -----
@@ -35,7 +33,6 @@
     // One short announcement per finished stage, instead of every span change
     function announce(i, kind) { status.textContent = stages[i] + ": " + (state[kind] || ""); }
 
-    function progress(pct) { bar.style.width = pct + "%"; }
 
     // ----- entrance -----
     // Background tabs can leave a transition parked at its start state
@@ -57,7 +54,6 @@
         Array.prototype.forEach.call(enter, function (el) { el.classList.add("in"); });
         for (var r0 = 0; r0 < last; r0++) mark(r0, "ok");
         mark(last, "soon");
-        progress(FINAL_PCT);
         return;
     }
 
@@ -138,49 +134,40 @@
 
     // ----- build sequence -----
     async function run() {
-        await sleep(1300);  // let the entrance and the figure's fly-in get going
-        var fig = await figureReady();
-        if (!fig) noFigure();
+        // the log does not wait for the figure; a missing figure is handled on the side
+        figureReady().then(function (fig) { if (!fig) noFigure(); });
+        await sleep(500);   // let the entrance get going
 
         for (var i = 0; i < last; i++) {
             await whenVisible();
             mark(i, "run");
-            progress(((i + 0.4) / stages.length) * 100);
-            await sleep(1500);
+            await sleep(450);
             mark(i, "ok");
             announce(i, "ok");
-            progress(((i + 1) / stages.length) * 100);
-            await sleep(150);
+            await sleep(120);
         }
-        await sleep(350);
         await whenVisible();
-        finale(fig, true);
+        finale(true);
     }
 
-    // full = the first time in this session: pulse, then the beam, the tick wave and the heading shine
-    // in sequence. A repeat visit (language switch) only settles the log, without the light show.
-    function finale(fig, full) {
+    // full = the first time in this session: the tick wave and the heading shine.
+    // A repeat visit (language switch) only settles the log.
+    function finale(full) {
         try { sessionStorage.setItem("up-done", "1"); } catch (e) { /* private mode */ }
         mark(last, "soon");
         announce(last, "soon");
-        progress(FINAL_PCT);
-        bar.parentNode.classList.add("live");
         var st = rows[last].querySelector(".st");
-        decode(st, st.textContent, full ? 700 : 150, 700);
+        decode(st, st.textContent, full ? 150 : 100, 600);
         if (!full) return;
 
-        setTimeout(function () {
-            document.querySelector(".up-beam").classList.add("go");
-            // the ticks flash in a quick wave as the beam's front reaches the text column
-            rows.slice(0, last).forEach(function (li, i) {
-                setTimeout(function () {
-                    li.classList.add("flash");
-                    setTimeout(function () { li.classList.remove("flash"); }, 500);
-                }, 650 + i * 70);
-            });
-        }, 300);
+        rows.slice(0, last).forEach(function (li, i) {
+            setTimeout(function () {
+                li.classList.add("flash");
+                setTimeout(function () { li.classList.remove("flash"); }, 500);
+            }, i * 70);
+        });
         var h = document.getElementById("up-heading");
-        setTimeout(function () { h.classList.add("shine"); }, 900);
+        setTimeout(function () { h.classList.add("shine"); }, 200);
         h.addEventListener("animationend", function () { h.classList.remove("shine"); }, { once: true });
     }
 
@@ -190,11 +177,8 @@
     try { seen = sessionStorage.getItem("up-done") === "1"; } catch (e) { /* private mode */ }
     if (seen) {
         for (var r = 0; r < last; r++) mark(r, "ok");
-        progress((last / stages.length) * 100);
-        sleep(1200).then(figureReady).then(function (fig) {
-            if (!fig) noFigure();
-            return whenVisible().then(function () { finale(fig, false); });
-        });
+        figureReady().then(function (fig) { if (!fig) noFigure(); });
+        sleep(400).then(whenVisible).then(function () { finale(false); });
     } else {
         run();
     }
