@@ -1,8 +1,8 @@
 // update.js: the "new version in progress" home page.
-// Blocks blur in, the name decodes, then a build log runs: each stage rebuilds
-// the figure (figure.js exposes window.FIGURE), and once the last rebuild lands
-// the finale plays: the core pulses, the ticks flash in a wave, a beam of light
-// crosses from the figure to the text and the release row decodes to "soon".
+// Blocks blur in, the name decodes, then a build log runs on its own timer. The figure
+// is left alone: it rests and waits for the visitor's tap (figure.js handles taps).
+// Once the log is done the finale plays: the ticks flash in a wave, a beam of light
+// crosses the text and the release row decodes to "soon".
 (function () {
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var dict = (window.SITE_DICT && window.SITE_DICT.update) || {};
@@ -127,7 +127,6 @@
     var nameEl = document.getElementById("up-name");
     decode(nameEl, nameEl.textContent, 400, 1000);
 
-    // A visitor's tap mid-log is queued by figure.js; the log waits for it and counts it as the stage's rebuild.
 
     // Without WebGL (or if Three.js fails) the figure never appears: drop its band and hint.
     function noFigure() {
@@ -147,24 +146,13 @@
             await whenVisible();
             mark(i, "run");
             progress(((i + 0.4) / stages.length) * 100);
-            await sleep(250);
-            if (fig) {
-                await until(function () { return !fig.busy(); }, 8000);
-                fig.rebuild();
-                // wait for the rebuild to start, then to land
-                await until(function () { return fig.busy(); }, 1500);
-                await until(function () { return !fig.busy(); }, 8000);
-            } else {
-                await sleep(1100);
-            }
+            await sleep(1500);
             mark(i, "ok");
             announce(i, "ok");
             progress(((i + 1) / stages.length) * 100);
             await sleep(150);
         }
-        // four rebuilds walk cube → hex prism → icosahedron → octahedron → cube
-        if (fig) await until(function () { return !fig.busy(); }, 8000);
-        await sleep(350);   // let the solid sit for a breath before the finale
+        await sleep(350);
         await whenVisible();
         finale(fig, true);
     }
@@ -173,7 +161,6 @@
     // in sequence. A repeat visit (language switch) only settles the log, without the light show.
     function finale(fig, full) {
         try { sessionStorage.setItem("up-done", "1"); } catch (e) { /* private mode */ }
-        if (fig) fig.pulse();
         mark(last, "soon");
         announce(last, "soon");
         progress(FINAL_PCT);
