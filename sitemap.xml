@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://alisachenko.com/</loc>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image><image:loc>https://alisachenko.com/og-image.jpg</image:loc></image:image>
@@ -30,8 +30,8 @@
     <image:image><image:loc>https://alisachenko.com/og-portfolio.png</image:loc></image:image>
   </url>
   <url>
-    <loc>https://alisachenko.com/CV_BA_Anton-Lisachenko.pdf</loc>
-    <lastmod>2026-10-19</lastmod>
+    <loc>https://alisachenko.com/CV_Anton-Lisachenko.pdf</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

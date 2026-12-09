@@ -3,7 +3,20 @@
 (function () {
     var I18N = {
         en: {
-            meta: { title: "Anton Lisachenko — Applied AI Specialist · Business Analyst" },
+            meta: { title: "Anton Lisachenko — Applied AI Specialist" },
+            // Home page while the site is rebuilt (index.html + update.js)
+            update: {
+                kicker: "Rebuilding",
+                role: "Applied AI Specialist\u00a0· LLM systems, AI agents, private on-prem AI",
+                heading: "New version in progress.",
+                text: "The old site no longer matched what I do, so I'm rebuilding it around my current work: multi-agent LLM systems, private AI and specifications that pass acceptance. Until it's ready, the CV has the full picture.",
+                log: ["requirements", "prototype", "evals & tests", "review", "release"],
+                state: { ok: "done", run: "in progress", soon: "soon" },
+                email: "Email",
+                linkedin: "LinkedIn",
+                cv: "Download CV",
+                hint: "tap the figure to rebuild it · drag to spin"
+            },
             credo: { l1: "Classic business analysis.", l2: "AI-native execution." },
             cv: "Download CV",
             nav: { portfolio: "Portfolio" },
@@ -129,7 +142,19 @@
             }
         },
         uk: {
-            meta: { title: "Антон Лісаченко — Applied AI Specialist · бізнес-аналітик" },
+            meta: { title: "Антон Лісаченко — Applied AI Specialist" },
+            update: {
+                kicker: "Перебудова",
+                role: "Applied AI Specialist\u00a0· LLM-системи, ШІ-агенти, приватний локальний ШІ",
+                heading: "Нова версія в роботі.",
+                text: "Старий сайт уже не відповідав тому, чим я займаюся, тож я перебудовую його під поточну роботу: мультиагентні LLM-системи, приватний ШІ та специфікації, що проходять приймання. Поки він не готовий, повна картина є в резюме.",
+                log: ["вимоги", "прототип", "еволи й тести", "рев'ю", "реліз"],
+                state: { ok: "готово", run: "триває", soon: "скоро" },
+                email: "Пошта",
+                linkedin: "LinkedIn",
+                cv: "Завантажити CV",
+                hint: "торкніться фігури, щоб перебудувати · потягніть, щоб покрутити"
+            },
             credo: { l1: "Класичний бізнес-аналіз.", l2: "ШІ-орієнтоване виконання." },
             cv: "Завантажити CV",
             nav: { portfolio: "Портфоліо" },
@@ -269,6 +294,7 @@
 
     // Read by script.js (typewriter), which loads after this file.
     window.TYPED_PHRASES = dict.typed;
+    window.SITE_DICT = dict;
 
     // Loaded at the end of <body>, so the DOM is already parsed.
     document.documentElement.lang = lang;

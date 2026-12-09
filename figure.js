@@ -9,6 +9,7 @@
 //   hit            id of the element that receives pointer input (default: the canvas)
 //   coreOnly       draw only the liquid core
 //   coreScale      core size multiplier
+//   buildMs        rebuild duration override (ms)
 
 
 
@@ -113,6 +114,7 @@
     };
     const C = SCENE_CONFIG;
     if (OPTS.scale) { C.cube.desktop.scale = OPTS.scale.desktop; C.cube.mobile.scale = OPTS.scale.mobile; }
+    if (OPTS.buildMs) C.build.durationMs = OPTS.buildMs;
     const WAVE_DIR = new THREE.Vector3(0.3, 1, 0.2).normalize(); // the breathing wave rolls mostly upward
 
     // viewport profile, re-evaluated on resize / rotate
@@ -935,6 +937,11 @@
         if (dragMoved) { dragMoved = false; return; } // that was a spin, not a tap
         requestRebuild();
     });
+    // Page hook: the home page steps the figure in time with its build log
+    window.FIGURE = {
+        rebuild: requestRebuild,
+        busy: () => building || pending || contracting || landT > 0
+    };
 
     const onMq = () => { vp = mq.matches ? "mobile" : "desktop"; boot(); applyHeroPan(); mat.uniforms.uScale.value = heroScaleH() / FRAME * 0.5; };
     if (mq.addEventListener) mq.addEventListener("change", onMq); else mq.addListener(onMq);
