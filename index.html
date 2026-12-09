@@ -135,17 +135,26 @@
 
         /* Live dot: the build is running */
         .up-dot {
+            position: relative;
             width: 7px;
             height: 7px;
             border-radius: 50%;
             background: var(--teal);
-            box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.6);
+        }
+
+        /* Ping ring: transform + opacity only, so it runs on the compositor without repaints */
+        .up-dot::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: rgba(34, 211, 238, 0.55);
             animation: up-ping 2.2s ease-out infinite;
         }
 
         @keyframes up-ping {
-            0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.55); }
-            70%, 100% { box-shadow: 0 0 0 10px rgba(34, 211, 238, 0); }
+            0% { transform: scale(1); opacity: 1; }
+            70%, 100% { transform: scale(3.9); opacity: 0; }
         }
 
         .up-name {
@@ -153,10 +162,12 @@
             white-space: nowrap;
         }
 
-        /* Scrambled glyphs while the name decodes */
+        /* Scrambled glyphs while the name decodes; mono face so the name does not jitter */
         .up-name .sc {
             color: var(--teal);
             opacity: 0.75;
+            font-family: var(--font-mono);
+            font-weight: 500;
         }
 
         .up-role {
@@ -181,6 +192,13 @@
             background-clip: text;
             color: transparent;
             animation: up-shine 1.6s ease-in-out 1 forwards;
+        }
+
+        @media (forced-colors: active) {
+            .up-heading.shine {
+                background: none;
+                color: CanvasText;
+            }
         }
 
         @keyframes up-shine {
@@ -258,7 +276,7 @@
         }
 
         @keyframes up-blink {
-            50% { opacity: 0.6; }
+            50% { opacity: 0.8; }
         }
 
         .up-bar {
@@ -293,7 +311,11 @@
             border-radius: 50%;
             background: #ffffff;
             box-shadow: 0 0 10px 2px rgba(34, 211, 238, 0.9);
-            animation: up-ping 2.2s ease-out infinite;
+            animation: up-breathe 2.2s ease-in-out infinite;
+        }
+
+        @keyframes up-breathe {
+            50% { transform: scale(1.5); opacity: 0.7; }
         }
 
         .up-links {
@@ -340,12 +362,19 @@
             filter: blur(8px);
             transform: translateY(10px);
             transition: opacity 0.9s ease, filter 0.9s ease, transform 0.9s ease;
+            /* failsafe: if update.js never runs, the text still shows after 4 s */
+            animation: up-failsafe 0s 4s forwards;
+        }
+
+        @keyframes up-failsafe {
+            to { opacity: 1; filter: none; transform: none; }
         }
 
         .js .up-in.in {
             opacity: 1;
             filter: none;
             transform: none;
+            animation: none;
         }
 
         /* Finale: a beam of light leaves the figure and sweeps across the text */
@@ -367,8 +396,7 @@
             opacity: 0;
             transform: translateX(110vw) skewX(-14deg);
             will-change: transform, opacity;
-            background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.18) 38%, rgba(255, 255, 255, 0.45) 50%, rgba(34, 211, 238, 0.18) 62%, transparent);
-            mix-blend-mode: screen;
+            background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.16) 38%, rgba(255, 255, 255, 0.38) 50%, rgba(34, 211, 238, 0.16) 62%, transparent);
         }
 
         .up-beam.go::before {
@@ -394,21 +422,18 @@
             border: 0;
         }
 
-        /* Scrambled glyphs use the mono face so the name does not jitter while it decodes */
-        .up-name .sc {
-            font-family: var(--font-mono);
-            font-weight: 500;
-        }
-
         @media (max-width: 900px) {
 
             /* Phone: figure in the upper band, text below */
             #fig-box {
+                position: absolute;
                 inset: auto;
                 top: 6vh;
+                top: 6svh;
                 left: 0;
                 right: 0;
                 height: 40vh;
+                height: 40svh;
             }
 
             .up-wrap {
@@ -418,6 +443,7 @@
             .up-body {
                 margin: 0;
                 padding-top: 42vh;
+                padding-top: 42svh;
                 max-width: none;
                 display: flex;
                 flex-direction: column;
@@ -444,6 +470,11 @@
                 white-space: normal;
             }
 
+            .js .up-in {
+                filter: none;
+                transition: opacity 0.9s ease, transform 0.9s ease;
+            }
+
             .no-fig .up-body {
                 padding-top: 2rem;
             }
@@ -463,7 +494,7 @@
 
         @media (prefers-reduced-motion: reduce) {
 
-            .up-dot,
+            .up-dot::after,
             .up-log li.soon .st,
             .up-bar.live i::after {
                 animation: none;
@@ -485,7 +516,7 @@
 
 <body>
 
-    <div id="fig-box"><canvas id="fig-canvas" role="img" aria-label="Glass 3D figure; press Enter to rebuild it" tabindex="0"></canvas></div>
+    <div id="fig-box"><canvas id="fig-canvas" aria-hidden="true"></canvas></div>
     <div class="up-beam" aria-hidden="true"></div>
 
     <main class="up-wrap">
@@ -534,13 +565,13 @@
             box: "fig-box", canvas: "fig-canvas",
             panFrac: 0.22, panY: { mobile: 0, desktop: 0 },
             scrollShrink: 0, bandless: true,
-            buildMs: 1700   // quicker rebuilds so the build log finishes in about 13 s
+            buildMs: 2200   // four rebuilds: the build log lands in about 14 s
         };
     </script>
-    <script src="lang.js?v=2026120901"></script>
-    <script src="update.js?v=2026120901"></script>
+    <script src="lang.js?v=2026120902"></script>
+    <script src="update.js?v=2026120902"></script>
     <script src="vendor/three-r128.min.js" defer></script>
-    <script src="figure.js?v=2026120901" defer></script>
+    <script src="figure.js?v=2026120902" defer></script>
 </body>
 
 </html>

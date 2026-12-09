@@ -53,7 +53,7 @@
         // rebuild: each strut pops out, swings round and snaps into the next solid
         build: {
             durationMs: 3000,  // first strut lift-off to the last snap
-            strutMs: 750,      // one strut's trip; short vs durationMs keeps few pieces in the air
+            strutMs: 900,      // one strut's trip; short vs durationMs keeps few pieces in the air
             lift: 0.3,         // pop-out distance before a strut travels
             jitter: 0.15       // shuffle in the bottom-up assembly order (0 = strict sweep)
         },
@@ -62,9 +62,10 @@
         // optional rebuild effects, each with its own switch
         rebuildFx: {
             // shards: glass panes fly from the old solid and dock into the new one
-            shards: { on: true, ms: 1100, lift: 0.4, tumble: 1.3, glintMs: 550 },
+            // lagMs: the glass trails the frame, so the struts read as building first
+            shards: { on: true, ms: 1300, lift: 0.4, tumble: 1.3, glintMs: 550, lagMs: 120 },
             blueprint: { on: true, drawMs: 800, opacity: { desktop: 0.4, mobile: 0.35 } }, // next solid's dashed outline
-            settle: { on: true, ms: 800, amp: 0.04 },            // one small bounce on landing
+            settle: { on: true, ms: 700, amp: 0.035 },           // one small bounce on landing
             verifyScan: true,                                    // one pulse once the core re-forms
             push: 0.07                                           // camera dolly-in fraction mid-rebuild
         },
@@ -128,7 +129,8 @@
     camera.position.z = 3.0;
     // MSAA only below 2x DPR: multisampling the layered glass more than doubled the frame cost
     const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: window.devicePixelRatio < 2, alpha: true });
-    renderer.setSize(hero.clientWidth, hero.clientHeight);
+    let boxW = hero.clientWidth, boxH = hero.clientHeight;   // cached: read on resize only, not every frame
+    renderer.setSize(boxW, boxH);
     // capped at 2: a 3x screen would render 2.25x the pixels for no visible gain
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
@@ -431,23 +433,21 @@
             plan.delay[s] = h; lo = Math.min(lo, h); hi = Math.max(hi, h);
         });
         // docking order: bottom-up by landing height, lightly shuffled
-        const span = Math.max(0, C.build.durationMs - C.rebuildFx.shards.ms);
-        for (let s = 0; s < M; s++) plan.delay[s] = ((plan.delay[s] - lo) / ((hi - lo) || 1) * (1 - C.build.jitter) + Math.random() * C.build.jitter) * span;
+        const lag = C.rebuildFx.shards.lagMs || 0, span = Math.max(0, C.build.durationMs - C.rebuildFx.shards.ms - lag);
+        for (let s = 0; s < M; s++) plan.delay[s] = lag + ((plan.delay[s] - lo) / ((hi - lo) || 1) * (1 - C.build.jitter) + Math.random() * C.build.jitter) * span;
         flight.geometry.attributes.aBary.needsUpdate = true;
         flight.geometry.setDrawRange(0, M * 3);
     }
 
-    // shard pose at rebuild time: break off (0-25%), tumble on an arc (25-75%), dock with overshoot (75-100%)
+    // shard pose at rebuild time: breaks off, tumbles on an arc and snaps in (same path as the struts)
     const sv = new Float32Array(9), sc = [0, 0, 0], sn = [0, 0, 0];
     function shardsFrame(dt, time) {
         const fx = C.rebuildFx.shards, L = fx.lift, g = flight.geometry.attributes;
         const fp = g.position.array, fn = g.aNormalF.array, fgl = g.aGlint.array;
         for (let s = 0; s < plan.M; s++) {
             const u = clamp01((time - plan.delay[s]) / fx.ms), o9 = s * 9, o3 = s * 3;
-            let blend, la, lb, arc = 0, ang = 0;
-            if (u < 0.25) { const e = easeInOut(u / 0.25); blend = 0; la = L * e; lb = 0; }
-            else if (u < 0.75) { const e = easeInOut((u - 0.25) / 0.5); blend = e; la = L * (1 - e); lb = L * e; arc = Math.sin(Math.PI * e) * L * 0.6; ang = Math.sin(Math.PI * e) * plan.spin[s]; }
-            else { const e = easeOutBack((u - 0.75) / 0.25); blend = 1; la = 0; lb = L * (1 - e); }
+            const e = travel(u), lf = L * liftAt(u), blend = e, la = lf * (1 - e), lb = lf * e;
+            const arc = Math.sin(Math.PI * e) * L * 0.6, ang = Math.sin(Math.PI * e) * plan.spin[s];
             sc[0] = sc[1] = sc[2] = 0;
             for (let k = 0; k < 3; k++) for (let d = 0; d < 3; d++) {
                 const v = plan.src[o9 + k * 3 + d] + (plan.dst[o9 + k * 3 + d] - plan.src[o9 + k * 3 + d]) * blend + plan.na[o3 + d] * la + plan.nb[o3 + d] * lb;
@@ -900,47 +900,54 @@
     }
     // pointer: drag to spin (mouse also pitches), a fling coasts;
     // touch-action: pan-y keeps vertical swipes scrolling the page on touch
-    let spinY = 0, spinX = 0, velY = 0, velX = 0, dragging = false, dragMoved = false, pX = 0, pY = 0, dX = 0, dY = 0;
+    let spinY = 0, spinX = 0, velY = 0, velX = 0, dragging = false, dragMoved = false, pX = 0, pY = 0, dX = 0, dY = 0, pT = 0;
     hit.style.cursor = "grab";
     hit.style.touchAction = "pan-y";
     hit.addEventListener("pointerdown", (e) => {
-        dragging = true; dragMoved = false; dX = pX = e.clientX; dY = pY = e.clientY;
+        dragging = true; dragMoved = false; dX = pX = e.clientX; dY = pY = e.clientY; pT = performance.now(); velY = 0;
         try { hit.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
         hit.style.cursor = "grabbing";
     });
     hit.addEventListener("pointermove", (e) => {
         if (!dragging) return;
-        const mx = e.clientX - pX, my = e.clientY - pY; pX = e.clientX; pY = e.clientY;
+        const mx = e.clientX - pX, my = e.clientY - pY, nowE = performance.now(), dtE = Math.max(4, nowE - pT);
+        pX = e.clientX; pY = e.clientY; pT = nowE;
         if (!dragMoved && Math.hypot(e.clientX - dX, e.clientY - dY) > C.touch.dragPx) dragMoved = true;
         if (!dragMoved) return;
-        velY = mx * C.touch.spin; spinY += velY;
+        spinY += mx * C.touch.spin;
+        // fling speed in radians per 60 fps frame, smoothed over uneven pointer event spacing
+        velY = velY * 0.6 + (mx * C.touch.spin / dtE * 16.67) * 0.4;
         velX = e.pointerType === "touch" ? 0 : my * C.touch.spin;
         spinX = Math.max(-C.touch.maxPitch, Math.min(C.touch.maxPitch, spinX + velX));
     });
-    const endDrag = () => { dragging = false; hit.style.cursor = "grab"; };
+    const endDrag = () => {
+        if (dragging && performance.now() - pT > 80) velY = 0;   // the finger stopped before lifting: no fling
+        dragging = false; hit.style.cursor = "grab";
+    };
     hit.addEventListener("pointerup", endDrag);
     hit.addEventListener("pointercancel", endDrag);
     // tap / Enter / Space: rebuild into the next solid once the breathing settles (pending)
     let poof = -1;   // coreOnly: ms into the vanish-and-return of the drop (-1 = idle)
-    function requestRebuild() {
+    let queued = false;   // one visitor tap kept while busy; it runs as soon as the figure lands
+    function requestRebuild(fromVisitor) {
         if (CORE_ONLY) {
             if (poof >= 0 || core.out > 0 || contracting) return;
             // droplets apart: a tap regathers them
             if (core.sp > 0.3) { core.clock = 0; firePulse(); return; }
             poof = 0; return;
         }
-        if (building || pending || contracting || landT > 0) return;
+        if (building || pending || contracting || landT > 0) { if (fromVisitor === true) queued = true; return; }
         next = (cur + 1) % solids.length;
         pending = true; fxT = 0;
     }
     hit.addEventListener("click", () => {
         if (dragMoved) { dragMoved = false; return; } // that was a spin, not a tap
-        requestRebuild();
+        requestRebuild(true);
     });
     // Page hook: the home page steps the figure in time with its build log
     window.FIGURE = {
-        rebuild: requestRebuild,
-        busy: () => building || pending || contracting || landT > 0,
+        rebuild: () => requestRebuild(false),
+        busy: () => building || pending || contracting || landT > 0 || queued,
         pulse: () => firePulse()
     };
 
@@ -966,6 +973,7 @@
     // as the focus indicator instead of an outline round the full-bleed canvas (WCAG 2.4.7)
     let kbFocus = false;
     hit.tabIndex = 0;
+    hit.removeAttribute("aria-hidden");
     hit.setAttribute("role", "button");
     hit.setAttribute("aria-label", CORE_ONLY
         ? (document.documentElement.lang === "uk" ? "Розчинити краплю світла" : "Dissolve the drop of light")
@@ -974,7 +982,7 @@
     hit.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();   // Space would otherwise scroll the page
-        requestRebuild();
+        requestRebuild(true);
     });
     hit.addEventListener("focus", () => {
         if (!hit.matches(":focus-visible")) return;   // mouse/touch focus: no torch jump
@@ -997,11 +1005,24 @@
 
     const easeOut = (p) => 1 - Math.pow(1 - p, 3);
     const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
-    // small overshoot past the slot and back: a strut snapping in
-    const easeOutBack = (p) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+    // One continuous flight per piece (strut or shard), u = 0..1 of its own trip.
+    // travel: blend from the old slot to the new one, done at DOCK.
+    // liftAt: radial offset in units of the lift. It eases out from rest, peaks mid-trip and comes in
+    // still moving; past DOCK a damped dip carries that speed into the slot and back (the snap),
+    // so position and speed stay continuous with no stop between phases.
+    const DOCK = 0.85, SNAP = 4 * (1 - DOCK) / (DOCK * Math.PI);   // SNAP matches the arrival speed
+    const smooth = (x) => x * x * (3 - 2 * x);
+    const travel = (u) => easeInOut(u < DOCK ? u / DOCK : 1);
+    function liftAt(u) {
+        if (u >= DOCK) { const y = (u - DOCK) / (1 - DOCK); return -SNAP * Math.sin(Math.PI * y) * Math.exp(-4 * y); }
+        const x = u / DOCK;
+        return 4 * x * (1 - x) * (x < 0.15 ? smooth(x / 0.15) : 1);
+    }
+    // frame-rate independent smoothing: `r` is the per-frame rate at 60 fps
+    let fr = 1;   // this frame's length in 60 fps frames (set in animate)
+    const ease = (r) => 1 - Math.pow(1 - r, fr);
 
-    // strut i at its own progress u: pop out radially (0-25%), swing round the body (25-75%),
-    // drop into the slot with overshoot (75-100%)
+    // strut i at its own progress u: lifts out, swings round the body and snaps into the slot
     const ma = [0, 0, 0], mb = [0, 0, 0], ua = [0, 0, 0], ub = [0, 0, 0], ra = [0, 0, 0], rb = [0, 0, 0], m = [0, 0, 0], d = [0, 0, 0];
     function unit(outv, x, y, z, fb) {
         const l = Math.hypot(x, y, z);
@@ -1017,30 +1038,19 @@
         if (lb === 0) { ub[0] = ua[0]; ub[1] = ua[1]; ub[2] = ua[2]; } // a piece folding into a node keeps its heading
         unit(ra, ma[0], ma[1], ma[2], UP);
         unit(rb, mb[0], mb[1], mb[2], UP);
-        let len;
-        if (u < 0.25) {
-            const e = easeInOut(u / 0.25);
-            for (let k = 0; k < 3; k++) { m[k] = ma[k] + ra[k] * L * e; d[k] = ua[k]; }
-            len = la;
-        } else if (u < 0.75) {
-            const e = easeInOut((u - 0.25) / 0.5), arc = Math.sin(Math.PI * e) * L * 0.6;
-            for (let k = 0; k < 3; k++) {
-                m[k] = ma[k] + ra[k] * L + (mb[k] + rb[k] * L - ma[k] - ra[k] * L) * e;
-                d[k] = ua[k] + (ub[k] - ua[k]) * e;
-            }
-            const mr = Math.hypot(m[0], m[1], m[2]) || 1;
-            for (let k = 0; k < 3; k++) m[k] += (m[k] / mr) * arc;   // swing out round the body, not through it
-            unit(d, d[0], d[1], d[2], ub);
-            len = la + (lb - la) * e;
-        } else {
-            const e = easeOutBack((u - 0.75) / 0.25);
-            for (let k = 0; k < 3; k++) { m[k] = mb[k] + rb[k] * L * (1 - e); d[k] = ub[k]; }
-            len = lb;
+        const e = travel(u), lf = L * liftAt(u), arc = Math.sin(Math.PI * e) * L * 0.6;
+        for (let k = 0; k < 3; k++) {
+            m[k] = ma[k] + (mb[k] - ma[k]) * e + (ra[k] + (rb[k] - ra[k]) * e) * lf;
+            d[k] = ua[k] + (ub[k] - ua[k]) * e;
         }
+        const mr = Math.hypot(m[0], m[1], m[2]) || 1;
+        for (let k = 0; k < 3; k++) m[k] += (m[k] / mr) * arc;   // swing out round the body, not through it
+        unit(d, d[0], d[1], d[2], ub);
+        const len = la + (lb - la) * e;
         for (let k = 0; k < 3; k++) { out[a + k] = m[k] - d[k] * len / 2; out[a + 3 + k] = m[k] + d[k] * len / 2; }
     }
 
-    let t = 0, angle = 0, last = performance.now();
+    let t = 0, angle = 0, last = performance.now(), pushK = 0;
     let clock = 0;         // seconds, drives the breathing wave (CPU + shader share it)
     let breath = 1;        // 0..1: exploded-view breathing strength (settles to 0 for a rebuild)
     // pulse: ms into the current one (-1 = idle); the first fires firstDelayMs after the entrance
@@ -1053,18 +1063,20 @@
     function animate() {
         requestAnimationFrame(animate);
         const now = performance.now();
-        if (!onScreen) { last = now; perf.n = 0; core.scrollOk = false; return; }
+        if (!onScreen || document.hidden) { last = now; perf.n = 0; core.scrollOk = false; return; }
         const cube = C.cube[vp];
         // clamped frame time: a backgrounded tab resumes where it left off
         const dt = Math.min(50, now - last); last = now;
+        fr = dt / 16.67;
         clock += dt / 1000;
         // adaptive quality: under ~25 fps for ~2 s, step the pixel ratio down
         // (threshold sits below 30 fps power-saving caps)
-        perf.ema += (dt - perf.ema) * 0.05;
-        if (++perf.n > 120 && perf.ema > 40 && renderer.getPixelRatio() > 1) {
+        // (rebuild frames are left out: they spike on purpose and would trip it)
+        if (!building) perf.ema += (dt - perf.ema) * 0.05;
+        if (++perf.n > 60 && perf.ema > 40 && renderer.getPixelRatio() > 1) {
             const pr = Math.max(1, renderer.getPixelRatio() - 0.5);
             renderer.setPixelRatio(pr);
-            renderer.setSize(hero.clientWidth, hero.clientHeight);
+            renderer.setSize(boxW, boxH);
             mat.uniforms.uSize.value = C.dot.size * pr;
             perf.n = 0; perf.ema = 16;
         }
@@ -1080,7 +1092,7 @@
 
         // ----- breathing settles before a rebuild and drifts back after it -----
         const bTarget = (pending || building || landT > 0) ? 0 : 1;
-        breath += (bTarget - breath) * (bTarget ? 0.02 : 0.14);
+        breath += (bTarget - breath) * ease(bTarget ? 0.02 : 0.14);
         const fx = C.rebuildFx;
         if (pending || building) fxT += dt;
         if (pending && breath < 0.02) { breath = 0; pending = false; startBuild(); }
@@ -1111,7 +1123,8 @@
         } else if (landT > 0) {
             landT -= dt;
             shardsFrame(dt, 1e9);
-        }
+            if (landT <= 0 && queued) { queued = false; requestRebuild(false); }
+        } else if (queued && !pending && !contracting) { queued = false; requestRebuild(false); }
         if (!building) {
             // rest: every strut rides out with its face on the breathing wave
             const amp = REDUCED ? 0 : C.explode.amp[vp] * breath, om = 2 * Math.PI / (C.explode.periodMs / 1000), kp = C.explode.wave;
@@ -1173,8 +1186,8 @@
         const outMs = CR.outMs * (CORE_ONLY ? 1.67 : 1), inMs = CR.inMs, goneMs = CR.goneMs * (CORE_ONLY ? 0.67 : 1);
         if (poof >= 0 && (poof += dt) > outMs + goneMs) poof = -1;
         const rebuilding = CORE_ONLY ? poof >= 0 : (building || pending);
-        core.k += ((contracting ? 0 : 1) - core.k) * 0.03;
-        core.flare += ((rebuilding ? 1 : 0) - core.flare) * (rebuilding ? 0.05 : 0.02);
+        core.k += ((contracting ? 0 : 1) - core.k) * ease(0.03);
+        core.flare += ((rebuilding ? 1 : 0) - core.flare) * ease(rebuilding ? 0.05 : 0.02);
         const wasOut = core.out;
         // the cycle freezes during a pour so droplets leave from where they are; it resets once poured out
         if (rebuilding) { core.out = Math.min(1, core.out + dt / outMs); core.frozen = true; }
@@ -1190,7 +1203,7 @@
         shared.uEnergy.value = CR.energy * core.energy * bootFade;
         shared.uWaveR.value = core.waveR;
         const coreTarget = CR.shapes[C.shapes[building ? next : cur]] || 1;
-        core.scale += (coreTarget - core.scale) * 0.04;
+        core.scale += (coreTarget - core.scale) * ease(0.04);
         core.mesh.scale.setScalar(core.scale * CORE_SCALE);
         let spread = 0;
         if (!REDUCED) {
@@ -1224,8 +1237,8 @@
         core.mesh.visible = core.k * bootFade > 0.01 && pour < 0.985;
         shared.uCoreLight.value = CR.glassLight * core.k * bootFade * (1 + 0.4 * scanHit) * (1 - 0.35 * core.sp) * (1 - pour);
 
-        t += 0.01;
-        angle += cube.rot;
+        t += 0.01 * fr;
+        angle += cube.rot * fr;
 
         // desktop: figure shrinks in sync with the hero scrolling away
         let shr = 1;
@@ -1239,19 +1252,18 @@
             settleT += dt;
             const sp = settleT / fx.settle.ms;
             if (sp >= 1) settleT = -1;
-            else if (fx.settle.on) settleK = fx.settle.amp * Math.sin(sp * Math.PI * 3) * Math.exp(-4 * sp);
+            else if (fx.settle.on) settleK = fx.settle.amp * Math.sin(sp * Math.PI * 2) * Math.exp(-4 * sp);
         }
         figure.scale.setScalar(base * shr * (1 + settleK));
         // lean toward the cursor (desktop), eased so it floats rather than snaps
         const lean = vp === "desktop" && !REDUCED;
-        tiltX += ((lean ? aimX : 0) - tiltX) * C.parallax.ease;
-        tiltY += ((lean ? aimY : 0) - tiltY) * C.parallax.ease;
+        tiltX += ((lean ? aimX : 0) - tiltX) * ease(C.parallax.ease);
+        tiltY += ((lean ? aimY : 0) - tiltY) * ease(C.parallax.ease);
         // spin: coast on the fling, pitch drifts back to level
         if (!dragging) {
-            spinY += velY; velY *= C.touch.friction; velX = 0;
-            spinX *= 0.97;
-        } else {
-            velY *= 0.8;   // holding still bleeds the fling out
+            spinY += velY * fr; velY *= Math.pow(C.touch.friction, fr); velX = 0;
+            if (Math.abs(velY) < 1e-5) velY = 0;
+            spinX *= Math.pow(0.97, fr);
         }
         figure.rotation.set(tiltX + spinX, tiltY + spinY, 0);
 
@@ -1260,15 +1272,16 @@
         mat.uniforms.uOpacity.value = C.dot.opacity * bootFade;
 
         // twinkle (rate = flares per second): flare a whole node at rest
-        if (!building && groups.length && Math.random() < C.twinkle.rate / 60) {
+        if (!building && groups.length && Math.random() < C.twinkle.rate * dt / 1000) {
             groups[(Math.random() * groups.length) | 0].forEach((e) => { flash[e] = 1; });
         }
 
         const INK = C.colors.ink, CUB = C.colors.cube, ORANGE = C.colors.orange, SC = C.colors.scan;
         const V = S * 2, sw = C.scan.width;
         // cursor torch strength (eases in/out as the pointer enters/leaves)
-        shared.uHover.value += ((((mouseOn && vp === "desktop") || kbFocus) ? C.light.hover : 0) - shared.uHover.value) * 0.08;
-        const torch = shared.uHover.value > 0.01, aspect = hero.clientWidth / hero.clientHeight, hr = C.light.hoverR;
+        shared.uHover.value += ((((mouseOn && vp === "desktop") || kbFocus) ? C.light.hover : 0) - shared.uHover.value) * ease(0.08);
+        const torch = shared.uHover.value > 0.01, aspect = boxW / boxH, hr = C.light.hoverR;
+        const blink = C.twinkle.blinkSpeed * fr, fDecay = C.twinkle.decay * fr, pDecay = 0.05 * fr;
         shared.uAspect.value = aspect;
         for (let i = 0; i < V; i++) {
             const j = i * 3;
@@ -1286,13 +1299,13 @@
                 lit = Math.max(lit, shared.uHover.value * 1.4 * Math.exp(-(dx * dx + dy * dy) / hr));
             }
             // colour: hotter toward the core, plus a slow per-node shimmer
-            phase[i] += C.twinkle.blinkSpeed;
+            phase[i] += blink;
             const inner = Math.exp(-(P[j] * P[j] + P[j + 1] * P[j + 1] + P[j + 2] * P[j + 2]) * 0.45) * 0.6 + 0.12 * Math.sin(phase[i]);
             let r = CUB[0] + (INK[0] - CUB[0]) * inner, g = CUB[1] + (INK[1] - CUB[1]) * inner, bl = CUB[2] + (INK[2] - CUB[2]) * inner;
             r += (SC[0] - r) * lit; g += (SC[1] - g) * lit; bl += (SC[2] - bl) * lit;
             // orange flare on top (slow fade) + a quick size pop when a strut locks
-            if (flash[i] > 0) { flash[i] -= C.twinkle.decay; if (flash[i] < 0) flash[i] = 0; }
-            if (pop[i] > 0) { pop[i] -= 0.05; if (pop[i] < 0) pop[i] = 0; }
+            if (flash[i] > 0) { flash[i] -= fDecay; if (flash[i] < 0) flash[i] = 0; }
+            if (pop[i] > 0) { pop[i] -= pDecay; if (pop[i] < 0) pop[i] = 0; }
             const f = flash[i];
             col.array[j] = r + (ORANGE[0] - r) * f;
             col.array[j + 1] = g + (ORANGE[1] - g) * f;
@@ -1308,7 +1321,9 @@
         asz.needsUpdate = true;
 
         // camera: orbit + slow axis precession
-        const push = building ? Math.sin(Math.PI * clamp01(bt / C.build.durationMs)) * C.rebuildFx.push : 0;
+        // dolly in through the build, ease back out over the landing
+        pushK += ((building ? 1 : 0) - pushK) * ease(building ? 0.03 : 0.025);
+        const push = smooth(clamp01(pushK)) * C.rebuildFx.push;
         const camR = Math.max(3.0, HALF * cube.scale * 2.4) * (1 - push);
         camera.position.x = Math.sin(angle) * camR + Math.sin(t * 0.23) * C.wobble;
         camera.position.y = Math.sin(angle * 0.5) * 0.5 + Math.sin(t * 0.31) * C.wobble;
@@ -1339,16 +1354,34 @@
                 rkT = clamp01((d - 0.12) / 0.28) * (1 - clamp01((d - 1.1) / 1.1));
                 if (d > 1e-3) core.reachDir.lerp(loc.divideScalar(d), 0.15).normalize();
             }
-            core.reachK += (rkT - core.reachK) * C.core.reach.ease;
+            core.reachK += (rkT - core.reachK) * ease(C.core.reach.ease);
         }
         renderer.render(scene, camera);
     }
     const tv = new THREE.Vector3();
+    // compile() skips hidden objects: show everything for the call so no shader compiles mid-rebuild
+    (function warmUp() {
+        const hidden = [];
+        scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+        try { renderer.compile(scene, camera); } catch (err) { /* optional */ }
+        hidden.forEach((o) => { o.visible = false; });
+    })();
     animate();
 
+    // one resize per frame at most; also follows devicePixelRatio (zoom, moving between screens)
+    let resizeQ = false, lastDpr = window.devicePixelRatio;
     window.addEventListener("resize", () => {
-        renderer.setSize(hero.clientWidth, hero.clientHeight);
-        applyHeroPan();                                       // sets camera.aspect + view offset
-        mat.uniforms.uScale.value = heroScaleH() / FRAME * 0.5;       // keep dot attenuation frozen to base band
+        if (resizeQ) return;
+        resizeQ = true;
+        requestAnimationFrame(() => {
+            resizeQ = false;
+            const w = hero.clientWidth, h = hero.clientHeight;
+            if (w === boxW && h === boxH && window.devicePixelRatio === lastDpr) return;
+            if (window.devicePixelRatio !== lastDpr) { lastDpr = window.devicePixelRatio; renderer.setPixelRatio(Math.min(lastDpr, 2)); }
+            boxW = w; boxH = h;
+            renderer.setSize(w, h);
+            applyHeroPan();                                       // sets camera.aspect + view offset
+            mat.uniforms.uScale.value = heroScaleH() / FRAME * 0.5;       // keep dot attenuation frozen to base band
+        });
     });
 })();

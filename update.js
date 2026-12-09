@@ -12,7 +12,6 @@
     var log = document.getElementById("up-log");
     var bar = document.getElementById("up-bar");
     var status = document.getElementById("up-status");
-    var canvas = document.getElementById("fig-canvas");
     var GLYPHS = "01<>/{}[]#*+=_";
     var FINAL_PCT = 92;
     var last = stages.length - 1;
@@ -80,13 +79,27 @@
     }
 
     // Poll a condition each frame, giving up after `max` ms so the log never stalls.
+    // Only visible time counts: a hidden tab stops frames, and the wait resumes when it is back.
     function until(cond, max) {
-        var t0 = performance.now();
+        var spent = 0, prev = performance.now();
         return new Promise(function (res) {
             (function check() {
-                if (cond() || performance.now() - t0 > max) return res();
+                var now = performance.now();
+                spent += Math.min(100, now - prev); prev = now;
+                if (cond() || spent > max) return res();
                 requestAnimationFrame(check);
             })();
+        });
+    }
+
+    // The figure is ready, or failed for real: Three.js and figure.js are deferred and can be
+    // slow on a weak connection, so wait for the page load instead of a fixed timer.
+    function figureReady() {
+        if (window.FIGURE) return Promise.resolve(window.FIGURE);
+        return new Promise(function (res) {
+            function settle() { until(function () { return !!window.FIGURE; }, 1500).then(function () { res(window.FIGURE || null); }); }
+            if (document.readyState === "complete") settle();
+            else window.addEventListener("load", settle, { once: true });
         });
     }
 
@@ -114,12 +127,7 @@
     var nameEl = document.getElementById("up-name");
     decode(nameEl, nameEl.textContent, 400, 1000);
 
-    // A tap or key press on the figure hands it to the visitor: the log carries on by timer.
-    var visitorDriving = false;
-    canvas.addEventListener("click", function () { visitorDriving = true; });
-    canvas.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") visitorDriving = true;
-    });
+    // A visitor's tap mid-log is queued by figure.js; the log waits for it and counts it as the stage's rebuild.
 
     // Without WebGL (or if Three.js fails) the figure never appears: drop its band and hint.
     function noFigure() {
@@ -132,8 +140,7 @@
     // ----- build sequence -----
     async function run() {
         await sleep(1300);  // let the entrance and the figure's fly-in get going
-        await until(function () { return !!window.FIGURE; }, 5000);
-        var fig = window.FIGURE;
+        var fig = await figureReady();
         if (!fig) noFigure();
 
         for (var i = 0; i < last; i++) {
@@ -141,8 +148,8 @@
             mark(i, "run");
             progress(((i + 0.4) / stages.length) * 100);
             await sleep(250);
-            if (fig && !visitorDriving) {
-                await until(function () { return !fig.busy(); }, 4000);
+            if (fig) {
+                await until(function () { return !fig.busy(); }, 8000);
                 fig.rebuild();
                 // wait for the rebuild to start, then to land
                 await until(function () { return fig.busy(); }, 1500);
@@ -156,32 +163,38 @@
             await sleep(150);
         }
         // four rebuilds walk cube → hex prism → icosahedron → octahedron → cube
-        if (fig) await until(function () { return !fig.busy(); }, 4000);
+        if (fig) await until(function () { return !fig.busy(); }, 8000);
+        await sleep(350);   // let the solid sit for a breath before the finale
         await whenVisible();
-        finale(fig);
+        finale(fig, true);
     }
 
-    function finale(fig) {
+    // full = the first time in this session: pulse, then the beam, the tick wave and the heading shine
+    // in sequence. A repeat visit (language switch) only settles the log, without the light show.
+    function finale(fig, full) {
         try { sessionStorage.setItem("up-done", "1"); } catch (e) { /* private mode */ }
         if (fig) fig.pulse();
-        // the ticks flash in a quick wave, as if the beam signs them off
-        rows.slice(0, last).forEach(function (li, i) {
-            setTimeout(function () {
-                li.classList.add("flash");
-                setTimeout(function () { li.classList.remove("flash"); }, 500);
-            }, i * 70);
-        });
-        document.querySelector(".up-beam").classList.add("go");
-        var h = document.getElementById("up-heading");
-        setTimeout(function () { h.classList.add("shine"); }, 500);
-        h.addEventListener("animationend", function () { h.classList.remove("shine"); }, { once: true });
-
         mark(last, "soon");
         announce(last, "soon");
         progress(FINAL_PCT);
         bar.parentNode.classList.add("live");
         var st = rows[last].querySelector(".st");
-        decode(st, st.textContent, 250, 700);
+        decode(st, st.textContent, full ? 700 : 150, 700);
+        if (!full) return;
+
+        setTimeout(function () {
+            document.querySelector(".up-beam").classList.add("go");
+            // the ticks flash in a quick wave as the beam's front reaches the text column
+            rows.slice(0, last).forEach(function (li, i) {
+                setTimeout(function () {
+                    li.classList.add("flash");
+                    setTimeout(function () { li.classList.remove("flash"); }, 500);
+                }, 650 + i * 70);
+            });
+        }, 300);
+        var h = document.getElementById("up-heading");
+        setTimeout(function () { h.classList.add("shine"); }, 900);
+        h.addEventListener("animationend", function () { h.classList.remove("shine"); }, { once: true });
     }
 
     // A second visit in the same session (a language switch reloads the page)
@@ -191,11 +204,9 @@
     if (seen) {
         for (var r = 0; r < last; r++) mark(r, "ok");
         progress((last / stages.length) * 100);
-        sleep(1200).then(function () {
-            return until(function () { return !!window.FIGURE; }, 3000);
-        }).then(function () {
-            if (!window.FIGURE) noFigure();
-            finale(window.FIGURE);
+        sleep(1200).then(figureReady).then(function (fig) {
+            if (!fig) noFigure();
+            return whenVisible().then(function () { finale(fig, false); });
         });
     } else {
         run();
