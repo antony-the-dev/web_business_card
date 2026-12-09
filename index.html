@@ -215,7 +215,7 @@
         /* Build log: one line per stage, each finished stage rebuilds the figure */
         .up-log {
             list-style: none;
-            margin: 0 0 1.1rem;
+            margin: 0 0 1.9rem;
             padding: 0;
             font-family: var(--font-mono);
             font-size: 0.74rem;
@@ -279,45 +279,6 @@
             50% { opacity: 0.8; }
         }
 
-        .up-bar {
-            position: relative;
-            height: 2px;
-            background: var(--line);
-            margin-bottom: 1.9rem;
-            overflow: hidden;
-        }
-
-        .up-bar i {
-            position: absolute;
-            inset: 0 auto 0 0;
-            width: 0;
-            background: linear-gradient(90deg, var(--teal), #ffffff);
-            box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
-            transition: width 1.2s cubic-bezier(.2, .7, .2, 1);
-        }
-
-        .up-bar.live {
-            overflow: visible;
-        }
-
-        /* Leading edge keeps breathing after the finale: the last 8% is still in progress */
-        .up-bar.live i::after {
-            content: "";
-            position: absolute;
-            right: -3px;
-            top: -2px;
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: #ffffff;
-            box-shadow: 0 0 10px 2px rgba(34, 211, 238, 0.9);
-            animation: up-breathe 2.2s ease-in-out infinite;
-        }
-
-        @keyframes up-breathe {
-            50% { transform: scale(1.5); opacity: 0.7; }
-        }
-
         .up-links {
             display: flex;
             flex-wrap: wrap;
@@ -377,39 +338,6 @@
             animation: none;
         }
 
-        /* Finale: a beam of light leaves the figure and sweeps across the text */
-        .up-beam {
-            position: fixed;
-            inset: 0;
-            z-index: 2;
-            pointer-events: none;
-            overflow: hidden;
-        }
-
-        .up-beam::before {
-            content: "";
-            position: absolute;
-            top: -20%;
-            bottom: -20%;
-            left: 0;
-            width: 38vw;
-            opacity: 0;
-            transform: translateX(110vw) skewX(-14deg);
-            will-change: transform, opacity;
-            background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.16) 38%, rgba(255, 255, 255, 0.38) 50%, rgba(34, 211, 238, 0.16) 62%, transparent);
-        }
-
-        .up-beam.go::before {
-            animation: up-beam 1.9s cubic-bezier(.45, 0, .2, 1) 1 forwards;
-        }
-
-        @keyframes up-beam {
-            0% { opacity: 0; transform: translateX(70vw) skewX(-14deg); }
-            12% { opacity: 1; }
-            85% { opacity: 1; }
-            100% { opacity: 0; transform: translateX(-45vw) skewX(-14deg); }
-        }
-
         .sr-only {
             position: absolute;
             width: 1px;
@@ -458,10 +386,6 @@
                 order: 2;
             }
 
-            .up-bar {
-                order: 3;
-            }
-
             .up-hint {
                 order: 4;
             }
@@ -495,13 +419,8 @@
         @media (prefers-reduced-motion: reduce) {
 
             .up-dot::after,
-            .up-log li.soon .st,
-            .up-bar.live i::after {
+            .up-log li.soon .st {
                 animation: none;
-            }
-
-            .up-bar i {
-                transition: none;
             }
 
             .js .up-in {
@@ -517,7 +436,6 @@
 <body>
 
     <div id="fig-box"><canvas id="fig-canvas" aria-hidden="true"></canvas></div>
-    <div class="up-beam" aria-hidden="true"></div>
 
     <main class="up-wrap">
         <div class="up-toprow up-in">
@@ -543,7 +461,6 @@
             <!-- Filled by update.js from lang.js; stage changes are announced once each via #up-status -->
             <ol class="up-log up-in" id="up-log"></ol>
             <p class="sr-only" id="up-status" role="status"></p>
-            <div class="up-bar up-in" aria-hidden="true"><i id="up-bar"></i></div>
 
             <nav class="up-links up-in" aria-label="Contact">
                 <a href="mailto:antonlisachenko@gmail.com" data-i18n="update.email">Email</a>
@@ -569,7 +486,7 @@
         };
     </script>
     <script src="lang.js?v=2026120903"></script>
-    <script src="update.js?v=2026120903"></script>
+    <script src="update.js?v=2026120904"></script>
     <script src="vendor/three-r128.min.js" defer></script>
     <script src="figure.js?v=2026120903" defer></script>
 </body>
