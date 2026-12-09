@@ -29,10 +29,4 @@
     <image:image><image:loc>https://alisachenko.com/artifacts/bpmn-spec-story-validator.png</image:loc></image:image>
     <image:image><image:loc>https://alisachenko.com/og-portfolio.png</image:loc></image:image>
   </url>
-  <url>
-    <loc>https://alisachenko.com/CV_Anton-Lisachenko.pdf</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
 </urlset>
