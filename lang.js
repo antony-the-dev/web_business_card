@@ -287,7 +287,9 @@
 
     // Only the language is kept in storage.
     try { localStorage.removeItem("theme"); } catch (e) { /* private mode */ }
-    var lang = (localStorage.getItem("site-lang") === "uk") ? "uk" : "en";
+    // storage can be blocked (some in-app browsers): fall back to English instead of failing the page
+    var lang = "en";
+    try { lang = (localStorage.getItem("site-lang") === "uk") ? "uk" : "en"; } catch (e) { /* storage blocked */ }
     var dict = I18N[lang];
 
     // Read by script.js (typewriter), which loads after this file.
@@ -325,7 +327,7 @@
         b.setAttribute("aria-pressed", isActive ? "true" : "false");
         b.addEventListener("click", function () {
             if (b.dataset.lang === lang) return;
-            localStorage.setItem("site-lang", b.dataset.lang);
+            try { localStorage.setItem("site-lang", b.dataset.lang); } catch (e) { return; }
             location.reload();
         });
     });
