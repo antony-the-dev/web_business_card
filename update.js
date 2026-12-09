@@ -1,7 +1,8 @@
 // update.js: the "new version in progress" home page.
 // Blocks blur in, the name decodes, then a build log runs: each stage rebuilds
-// the figure (figure.js exposes window.FIGURE), and the last one brings the cube
-// back for the finale (a light beam across the page and a sheen on the heading).
+// the figure (figure.js exposes window.FIGURE), and once the last rebuild lands
+// the finale plays: the core pulses, the ticks flash in a wave, a beam of light
+// crosses from the figure to the text and the release row decodes to "soon".
 (function () {
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var dict = (window.SITE_DICT && window.SITE_DICT.update) || {};
@@ -10,12 +11,16 @@
 
     var log = document.getElementById("up-log");
     var bar = document.getElementById("up-bar");
+    var status = document.getElementById("up-status");
     var canvas = document.getElementById("fig-canvas");
+    var GLYPHS = "01<>/{}[]#*+=_";
+    var FINAL_PCT = 92;
+    var last = stages.length - 1;
 
     // ----- build log markup -----
     var rows = stages.map(function (label) {
         var li = document.createElement("li");
-        li.innerHTML = '<span class="mk">··</span><span class="lb"></span><span class="st"></span>';
+        li.innerHTML = '<span class="mk" aria-hidden="true">··</span><span class="lb"></span><span class="st"></span>';
         li.querySelector(".lb").textContent = label;
         log.appendChild(li);
         return li;
@@ -28,17 +33,38 @@
         li.querySelector(".st").textContent = state[kind] || "";
     }
 
+    // One short announcement per finished stage, instead of every span change
+    function announce(i, kind) { status.textContent = stages[i] + ": " + (state[kind] || ""); }
+
     function progress(pct) { bar.style.width = pct + "%"; }
 
-    var FINAL_PCT = 92;
+    // ----- entrance -----
+    // Background tabs can leave a transition parked at its start state
+    // (same guard as the old home page): if opacity never moved, force the end state.
+    function reveal(el) {
+        el.classList.add("in");
+        setTimeout(function () {
+            if (parseFloat(getComputedStyle(el).opacity) < 0.5) {
+                el.style.transition = "none";
+                el.style.opacity = "1";
+                el.style.filter = "none";
+                el.style.transform = "none";
+            }
+        }, 1000);
+    }
+    var enter = document.querySelectorAll(".up-in");
 
     if (reduceMotion) {
-        for (var r = 0; r < rows.length - 1; r++) mark(r, "ok");
-        mark(rows.length - 1, "soon");
+        Array.prototype.forEach.call(enter, function (el) { el.classList.add("in"); });
+        for (var r0 = 0; r0 < last; r0++) mark(r0, "ok");
+        mark(last, "soon");
         progress(FINAL_PCT);
-        Array.prototype.forEach.call(document.querySelectorAll(".up-in"), function (el) { el.classList.add("in"); });
         return;
     }
+
+    Array.prototype.forEach.call(enter, function (el, i) {
+        setTimeout(function () { reveal(el); }, 200 + i * 120);
+    });
 
     // ----- helpers -----
     function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
@@ -64,95 +90,114 @@
         });
     }
 
-    // ----- entrance -----
-    // Background tabs can leave a transition parked at its start state
-    // (same guard as the old home page): if opacity never moved, force the end state.
-    function reveal(el) {
-        el.classList.add("in");
-        setTimeout(function () {
-            if (parseFloat(getComputedStyle(el).opacity) < 0.5) {
-                el.style.transition = "none";
-                el.style.opacity = "1";
-                el.style.filter = "none";
-                el.style.transform = "none";
+    // Glyph decode: characters settle left to right. Used for the name and the final status.
+    function decode(el, target, delay, dur) {
+        var start = performance.now() + delay;
+        function esc(c) { return c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c; }
+        return new Promise(function (res) {
+            function frame(now) {
+                var p = Math.max(0, Math.min(1, (now - start) / dur));
+                var settled = Math.floor(p * target.length);
+                var html = "";
+                for (var i = 0; i < target.length; i++) {
+                    var ch = target[i];
+                    if (i < settled || ch === " ") html += esc(ch);
+                    else html += '<span class="sc">' + esc(GLYPHS[(Math.random() * GLYPHS.length) | 0]) + "</span>";
+                }
+                el.innerHTML = html;
+                if (p < 1) requestAnimationFrame(frame); else { el.textContent = target; res(); }
             }
-        }, 1000);
+            requestAnimationFrame(frame);
+        });
     }
-    var enter = document.querySelectorAll(".up-in");
-    Array.prototype.forEach.call(enter, function (el, i) {
-        setTimeout(function () { reveal(el); }, 200 + i * 140);
-    });
 
-    // ----- name decode: glyphs settle left to right -----
-    (function decode() {
-        var el = document.getElementById("up-name");
-        var target = el.textContent;
-        var glyphs = "01<>/{}[]#*+=_";
-        var start = performance.now() + 450, dur = 1100;
-        el.setAttribute("aria-label", target);
-        function frame(now) {
-            var p = Math.max(0, Math.min(1, (now - start) / dur));
-            var settled = Math.floor(p * target.length);
-            var html = "";
-            for (var i = 0; i < target.length; i++) {
-                var ch = target[i];
-                if (i < settled || ch === " ") html += ch === " " ? " " : escapeChar(ch);
-                else html += '<span class="sc">' + glyphs[(Math.random() * glyphs.length) | 0] + "</span>";
-            }
-            el.innerHTML = html;
-            if (p < 1) requestAnimationFrame(frame); else el.textContent = target;
-        }
-        function escapeChar(c) { return c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c; }
-        requestAnimationFrame(frame);
-    })();
+    var nameEl = document.getElementById("up-name");
+    decode(nameEl, nameEl.textContent, 400, 1000);
 
-    // A tap or drag on the figure hands it to the visitor: the log keeps running on a timer.
+    // A tap or key press on the figure hands it to the visitor: the log carries on by timer.
     var visitorDriving = false;
-    canvas.addEventListener("pointerdown", function () { visitorDriving = true; });
+    canvas.addEventListener("click", function () { visitorDriving = true; });
     canvas.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " ") visitorDriving = true;
     });
 
-    function figure() { return !visitorDriving && window.FIGURE; }
+    // Without WebGL (or if Three.js fails) the figure never appears: drop its band and hint.
+    function noFigure() {
+        var hint = document.getElementById("up-hint");
+        if (hint) hint.style.display = "none";
+        document.getElementById("fig-box").style.display = "none";
+        document.body.classList.add("no-fig");
+    }
 
     // ----- build sequence -----
     async function run() {
-        var last = rows.length - 1;
-        await sleep(2200);  // let the entrance and the figure's own fly-in finish
+        await sleep(1300);  // let the entrance and the figure's fly-in get going
+        await until(function () { return !!window.FIGURE; }, 5000);
+        var fig = window.FIGURE;
+        if (!fig) noFigure();
+
         for (var i = 0; i < last; i++) {
             await whenVisible();
             mark(i, "run");
-            progress(((i + 0.4) / rows.length) * 100);
-            await sleep(500);
-            var f = figure();
-            if (f) {
-                await until(function () { return !f.busy(); }, 4000);
-                f.rebuild();
+            progress(((i + 0.4) / stages.length) * 100);
+            await sleep(250);
+            if (fig && !visitorDriving) {
+                await until(function () { return !fig.busy(); }, 4000);
+                fig.rebuild();
                 // wait for the rebuild to start, then to land
-                await until(function () { return f.busy(); }, 1500);
-                await until(function () { return !f.busy(); }, 9000);
+                await until(function () { return fig.busy(); }, 1500);
+                await until(function () { return !fig.busy(); }, 8000);
             } else {
-                await sleep(1300);
+                await sleep(1100);
             }
             mark(i, "ok");
-            progress(((i + 1) / rows.length) * 100);
-            await sleep(300);
+            announce(i, "ok");
+            progress(((i + 1) / stages.length) * 100);
+            await sleep(150);
         }
         // four rebuilds walk cube → hex prism → icosahedron → octahedron → cube
+        if (fig) await until(function () { return !fig.busy(); }, 4000);
         await whenVisible();
-        mark(last, "soon");
-        progress(FINAL_PCT);
-        finale();
+        finale(fig);
     }
 
-    function finale() {
-        var beam = document.querySelector(".up-beam");
-        beam.classList.add("go");
+    function finale(fig) {
+        try { sessionStorage.setItem("up-done", "1"); } catch (e) { /* private mode */ }
+        if (fig) fig.pulse();
+        // the ticks flash in a quick wave, as if the beam signs them off
+        rows.slice(0, last).forEach(function (li, i) {
+            setTimeout(function () {
+                li.classList.add("flash");
+                setTimeout(function () { li.classList.remove("flash"); }, 500);
+            }, i * 70);
+        });
+        document.querySelector(".up-beam").classList.add("go");
         var h = document.getElementById("up-heading");
-        setTimeout(function () { h.classList.add("shine"); }, 250);
-        // drop the sheen class afterwards so the heading is plain text again
+        setTimeout(function () { h.classList.add("shine"); }, 500);
         h.addEventListener("animationend", function () { h.classList.remove("shine"); }, { once: true });
+
+        mark(last, "soon");
+        announce(last, "soon");
+        progress(FINAL_PCT);
+        bar.parentNode.classList.add("live");
+        var st = rows[last].querySelector(".st");
+        decode(st, st.textContent, 250, 700);
     }
 
-    run();
+    // A second visit in the same session (a language switch reloads the page)
+    // skips the build and lands straight on the finale.
+    var seen = false;
+    try { seen = sessionStorage.getItem("up-done") === "1"; } catch (e) { /* private mode */ }
+    if (seen) {
+        for (var r = 0; r < last; r++) mark(r, "ok");
+        progress((last / stages.length) * 100);
+        sleep(1200).then(function () {
+            return until(function () { return !!window.FIGURE; }, 3000);
+        }).then(function () {
+            if (!window.FIGURE) noFigure();
+            finale(window.FIGURE);
+        });
+    } else {
+        run();
+    }
 })();

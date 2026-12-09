@@ -940,7 +940,8 @@
     // Page hook: the home page steps the figure in time with its build log
     window.FIGURE = {
         rebuild: requestRebuild,
-        busy: () => building || pending || contracting || landT > 0
+        busy: () => building || pending || contracting || landT > 0,
+        pulse: () => firePulse()
     };
 
     const onMq = () => { vp = mq.matches ? "mobile" : "desktop"; boot(); applyHeroPan(); mat.uniforms.uScale.value = heroScaleH() / FRAME * 0.5; };
