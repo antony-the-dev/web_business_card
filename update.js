@@ -1,7 +1,7 @@
 // update.js: the "new version in progress" home page.
 // Blocks blur in, the name decodes, then a build log runs on its own timer. The figure
 // is left alone: it rests and waits for the visitor's tap (figure.js handles taps).
-// The log lands in about 3-4 s: the ticks flash in a wave, the heading shines once
+// The log lands in about 4 s: the ticks flash in a wave, the heading shines once
 // and the release row decodes to "soon".
 (function () {
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -10,8 +10,10 @@
     var state = dict.state || { ok: "done", run: "in progress", soon: "soon" };
 
     var log = document.getElementById("up-log");
+    var bar = document.getElementById("up-bar");
     var status = document.getElementById("up-status");
     var GLYPHS = "01<>/{}[]#*+=_";
+    var FINAL_PCT = 92;
     var last = stages.length - 1;
 
     // ----- build log markup -----
@@ -33,6 +35,7 @@
     // One short announcement per finished stage, instead of every span change
     function announce(i, kind) { status.textContent = stages[i] + ": " + (state[kind] || ""); }
 
+    function progress(pct) { bar.style.width = pct + "%"; }
 
     // ----- entrance -----
     // Background tabs can leave a transition parked at its start state
@@ -54,6 +57,7 @@
         Array.prototype.forEach.call(enter, function (el) { el.classList.add("in"); });
         for (var r0 = 0; r0 < last; r0++) mark(r0, "ok");
         mark(last, "soon");
+        progress(FINAL_PCT);
         return;
     }
 
@@ -136,16 +140,19 @@
     async function run() {
         // the log does not wait for the figure; a missing figure is handled on the side
         figureReady().then(function (fig) { if (!fig) noFigure(); });
-        await sleep(500);   // let the entrance get going
+        await sleep(650);   // let the entrance get going
 
         for (var i = 0; i < last; i++) {
             await whenVisible();
             mark(i, "run");
-            await sleep(450);
+            progress(((i + 0.4) / stages.length) * 100);
+            await sleep(750);
             mark(i, "ok");
             announce(i, "ok");
-            await sleep(120);
+            progress(((i + 1) / stages.length) * 100);
+            await sleep(75);
         }
+        await sleep(175);
         await whenVisible();
         finale(true);
     }
@@ -156,6 +163,8 @@
         try { sessionStorage.setItem("up-done", "1"); } catch (e) { /* private mode */ }
         mark(last, "soon");
         announce(last, "soon");
+        progress(FINAL_PCT);
+        bar.parentNode.classList.add("live");
         var st = rows[last].querySelector(".st");
         decode(st, st.textContent, full ? 150 : 100, 600);
         if (!full) return;
@@ -177,6 +186,7 @@
     try { seen = sessionStorage.getItem("up-done") === "1"; } catch (e) { /* private mode */ }
     if (seen) {
         for (var r = 0; r < last; r++) mark(r, "ok");
+        progress((last / stages.length) * 100);
         figureReady().then(function (fig) { if (!fig) noFigure(); });
         sleep(400).then(whenVisible).then(function () { finale(false); });
     } else {
