@@ -928,26 +928,25 @@
     hit.addEventListener("pointercancel", endDrag);
     // tap / Enter / Space: rebuild into the next solid once the breathing settles (pending)
     let poof = -1;   // coreOnly: ms into the vanish-and-return of the drop (-1 = idle)
-    let queued = false;   // one visitor tap kept while busy; it runs as soon as the figure lands
-    function requestRebuild(fromVisitor) {
+    function requestRebuild() {
         if (CORE_ONLY) {
             if (poof >= 0 || core.out > 0 || contracting) return;
             // droplets apart: a tap regathers them
             if (core.sp > 0.3) { core.clock = 0; firePulse(); return; }
             poof = 0; return;
         }
-        if (building || pending || contracting || landT > 0) { if (fromVisitor === true) queued = true; return; }
+        if (building || pending || contracting || landT > 0) return;
         next = (cur + 1) % solids.length;
         pending = true; fxT = 0;
     }
     hit.addEventListener("click", () => {
         if (dragMoved) { dragMoved = false; return; } // that was a spin, not a tap
-        requestRebuild(true);
+        requestRebuild();
     });
     // Page hook: the home page steps the figure in time with its build log
     window.FIGURE = {
-        rebuild: () => requestRebuild(false),
-        busy: () => building || pending || contracting || landT > 0 || queued,
+        rebuild: requestRebuild,
+        busy: () => building || pending || contracting || landT > 0,
         pulse: () => firePulse()
     };
 
@@ -982,7 +981,7 @@
     hit.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();   // Space would otherwise scroll the page
-        requestRebuild(true);
+        requestRebuild();
     });
     hit.addEventListener("focus", () => {
         if (!hit.matches(":focus-visible")) return;   // mouse/touch focus: no torch jump
@@ -1123,8 +1122,7 @@
         } else if (landT > 0) {
             landT -= dt;
             shardsFrame(dt, 1e9);
-            if (landT <= 0 && queued) { queued = false; requestRebuild(false); }
-        } else if (queued && !pending && !contracting) { queued = false; requestRebuild(false); }
+        }
         if (!building) {
             // rest: every strut rides out with its face on the breathing wave
             const amp = REDUCED ? 0 : C.explode.amp[vp] * breath, om = 2 * Math.PI / (C.explode.periodMs / 1000), kp = C.explode.wave;
