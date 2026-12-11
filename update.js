@@ -103,13 +103,6 @@
     }
 
     // Glyph decode: characters settle left to right. Used for the name and the final status.
-    // Unsettled glyphs glow by distance from the front: hot at it, warm just behind, mostly cool beyond.
-    function heat(d) {
-        if (d === 0) return " h";
-        if (d <= 2) return Math.random() < 0.3 ? " h" : " w";
-        return Math.random() < 0.25 ? " w" : "";
-    }
-
     function decode(el, target, delay, dur) {
         var start = performance.now() + delay;
         function esc(c) { return c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c; }
@@ -121,7 +114,7 @@
                 for (var i = 0; i < target.length; i++) {
                     var ch = target[i];
                     if (i < settled || ch === " ") html += esc(ch);
-                    else html += '<span class="sc' + heat(i - settled) + '">' + esc(GLYPHS[(Math.random() * GLYPHS.length) | 0]) + "</span>";
+                    else html += '<span class="sc">' + esc(GLYPHS[(Math.random() * GLYPHS.length) | 0]) + "</span>";
                 }
                 el.innerHTML = html;
                 if (p < 1) requestAnimationFrame(frame); else { el.textContent = target; res(); }
