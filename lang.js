@@ -3,18 +3,15 @@
 (function () {
     var I18N = {
         en: {
-            meta: { title: "Anton Lisachenko — Applied AI Specialist" },
+            meta: { title: "Anton Lisachenko | Applied AI Specialist" },
             // Home page while the site is rebuilt (index.html + update.js)
             update: {
-                kicker: "Rebuilding",
-                role: "Applied AI Specialist\u00a0· LLM systems, AI agents, private on-prem AI",
                 heading: "New version in progress.",
-                text: "I'm rebuilding this site around what I do now: multi-agent LLM systems, private AI and specifications that pass acceptance. Until it's live, email or LinkedIn is the fastest way to reach me.",
+                text: "I’m rebuilding this site around what I do now: multi-agent LLM systems, private AI and specifications that pass acceptance.",
                 log: ["requirements", "prototype", "evals & tests", "review", "release"],
                 state: { ok: "done", run: "in progress", soon: "soon" },
                 email: "Email",
-                linkedin: "LinkedIn",
-                hint: "tap the figure to rebuild it · drag to spin"
+                linkedin: "LinkedIn"
             },
             credo: { l1: "Classic business analysis.", l2: "AI-native execution." },
             cv: "Download CV",
@@ -44,28 +41,26 @@
             },
             footer: { rights: "All rights reserved.", privacy: "Privacy Policy", status: "Applied AI · Business Analysis", statusMeta: "working with UA / EU / US teams" },
             privacy: {
-                title: "Privacy Policy — Anton Lisachenko",
+                title: "Privacy Policy | Anton Lisachenko",
                 back: "Back to home",
                 heading: "Privacy Policy",
                 updated: "Last updated: November 2026",
                 overview: { h: "Overview", p: "This is a static personal site. It does not collect, store, sell or share personal data: there are no accounts, no forms, no cookies and no tracking scripts." },
-                storage: { h: "Stored in your browser", p: "Your language (EN or UA) is remembered in your browser's local storage, so the site opens in the language you chose. It never leaves your device, and you can clear it at any time in your browser settings." },
-                hosting: { h: "Hosting & technical logs", p: "The site is hosted on GitHub Pages. GitHub may keep standard server access logs (such as IP address, browser type and referring page) as part of running its infrastructure, under", link: "GitHub's Privacy Statement" },
+                storage: { h: "Stored in your browser", p: "Your language (EN or UA) is remembered in your browser’s local storage, so the site opens in the language you chose. It never leaves your device, and you can clear it at any time in your browser settings." },
+                hosting: { h: "Hosting & technical logs", p: "The site is hosted on GitHub Pages. GitHub may keep standard server access logs (such as IP address, browser type and referring page) as part of running its infrastructure, under", link: "GitHub’s Privacy Statement" },
                 resources: { h: "Third-party resources", p: "None. The fonts and the Three.js library that draws the 3D figure are served from this site itself, so your browser makes no requests to Google, Cloudflare or any other third party while you browse." },
-                cookies: { h: "Cookies", p: "The site sets no cookies. DNS for the domain is managed by Cloudflare in DNS-only mode — site traffic is not proxied, cached or tracked by Cloudflare." },
+                cookies: { h: "Cookies", p: "The site sets no cookies. DNS for the domain is managed by Cloudflare in DNS-only mode: site traffic is not proxied, cached or tracked by Cloudflare." },
                 links: { h: "Third-party links", p: "The Email and LinkedIn links take you to third-party services with their own privacy policies. Following them is up to you." },
                 analytics: { h: "Analytics", p: "No analytics or usage-tracking tools are in use. If that ever changes, this page will say what is collected and why before it starts." },
                 changes: { h: "Changes to this policy", p: "This policy may be updated as the site changes; the date at the top shows the current version." },
                 contact: { h: "Contact", p: "Questions about this policy? Write to" }
             },
             notFound: {
-                title: "Page not found — Anton Lisachenko",
+                title: "Page not found | Anton Lisachenko",
                 back: "Back to home",
-                kicker: "Page not found",
-                heading: "Nothing here — yet.",
-                text: "The page you're looking for doesn't exist or has moved.",
-                hint: "tap the figure to rebuild it · drag to spin",
-                home: "Home"
+                heading: "Nothing here yet.",
+                text: "The page you’re looking for doesn’t exist or has moved.",
+                hint: "tap the figure to rebuild it · drag to spin"
             },
             portfolio: {
                 title: "Portfolio — Anton Lisachenko",
@@ -141,17 +136,14 @@
             }
         },
         uk: {
-            meta: { title: "Антон Лісаченко — Applied AI Specialist" },
+            meta: { title: "Антон Лісаченко | Applied AI Specialist" },
             update: {
-                kicker: "Перебудова",
-                role: "Applied AI Specialist\u00a0· LLM-системи, ШІ-агенти, приватний локальний ШІ",
                 heading: "Нова версія в роботі.",
-                text: "Перебудовую сайт під те, чим займаюся зараз: мультиагентні LLM-системи, приватний ШІ та специфікації, які проходять приймання. Поки він не готовий, найшвидше зв'язатися зі мною через пошту або LinkedIn.",
+                text: "Перебудовую сайт під те, чим займаюся зараз: мультиагентні LLM-системи, приватний ШІ та специфікації, які проходять приймання.",
                 log: ["вимоги", "прототип", "евали й тести", "рев'ю", "реліз"],
                 state: { ok: "готово", run: "триває", soon: "скоро" },
                 email: "Пошта",
-                linkedin: "LinkedIn",
-                hint: "торкніться, щоб перебудувати · потягніть, щоб крутити"
+                linkedin: "LinkedIn"
             },
             credo: { l1: "Класичний бізнес-аналіз.", l2: "ШІ-орієнтоване виконання." },
             cv: "Завантажити CV",
@@ -181,7 +173,7 @@
             },
             footer: { rights: "Всі права захищені.", privacy: "Політика приватності", status: "Прикладний ШІ · бізнес-аналіз", statusMeta: "працюю з командами в Україні / ЄС / США" },
             privacy: {
-                title: "Політика приватності — Антон Лісаченко",
+                title: "Політика приватності | Антон Лісаченко",
                 back: "На головну",
                 heading: "Політика приватності",
                 updated: "Оновлено: листопад 2026",
@@ -189,20 +181,18 @@
                 storage: { h: "Що зберігається у вашому браузері", p: "Мова (EN чи UA) запам'ятовується в локальному сховищі браузера, щоб сайт відкривався обраною мовою. Ці дані не залишають ваш пристрій, і їх можна будь-коли очистити в налаштуваннях браузера." },
                 hosting: { h: "Хостинг і технічні журнали", p: "Сайт розміщено на GitHub Pages. GitHub може зберігати стандартні журнали доступу до сервера (як-от IP-адресу, тип браузера та сторінку, з якої перейшли) в межах роботи своєї інфраструктури відповідно до", link: "Політики конфіденційності GitHub" },
                 resources: { h: "Сторонні ресурси", p: "Немає. Шрифти і бібліотека Three.js, яка малює 3D-фігуру, завантажуються з цього ж сайту, тож під час перегляду браузер не надсилає запитів ні до Google, ні до Cloudflare, ні до інших сторонніх сервісів." },
-                cookies: { h: "Кукі", p: "Сайт не встановлює кукі. DNS домену обслуговує Cloudflare у режимі «лише DNS» — трафік сайту не проходить через Cloudflare, не кешується і не відстежується." },
+                cookies: { h: "Кукі", p: "Сайт не встановлює кукі. DNS домену обслуговує Cloudflare у режимі «лише DNS»: трафік сайту не проходить через Cloudflare, не кешується і не відстежується." },
                 links: { h: "Посилання на сторонні сервіси", p: "Посилання на Email і LinkedIn ведуть на сторонні сервіси з власними політиками приватності. Переходити чи ні — вирішуєте ви." },
                 analytics: { h: "Аналітика", p: "Жодних інструментів аналітики чи відстеження не використовується. Якщо це колись зміниться, ця сторінка заздалегідь розповість, що збирається і навіщо." },
                 changes: { h: "Зміни політики", p: "Політика може оновлюватися разом із сайтом; дата вгорі показує актуальну версію." },
                 contact: { h: "Контакти", p: "Питання щодо цієї політики? Пишіть на" }
             },
             notFound: {
-                title: "Сторінку не знайдено — Антон Лісаченко",
+                title: "Сторінку не знайдено | Антон Лісаченко",
                 back: "На головну",
-                kicker: "Сторінку не знайдено",
                 heading: "Тут поки нічого немає.",
                 text: "Такої сторінки не існує або її перенесли.",
-                hint: "торкніться фігури, щоб перебудувати · потягніть, щоб покрутити",
-                home: "Головна"
+                hint: "торкніться фігури, щоб перебудувати · потягніть, щоб покрутити"
             },
             portfolio: {
                 title: "Портфоліо — Антон Лісаченко",

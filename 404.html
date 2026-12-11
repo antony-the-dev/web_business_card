@@ -4,15 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Page not found — Anton Lisachenko</title>
+    <title>Page not found | Anton Lisachenko</title>
     <meta name="robots" content="noindex">
+    <meta name="description" content="This page does not exist on alisachenko.com. Go back to the home page of Anton Lisachenko, Applied AI Specialist.">
     <!-- Served for any missing path, so every asset URL is root-absolute -->
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <meta name="theme-color" content="#0a2540">
-    <link rel="stylesheet" href="/style.css?v=2026120901">
+    <link rel="stylesheet" href="/style.css?v=2026121103">
     <!-- Set before first paint to avoid a white flash -->
     <script>document.documentElement.classList.add("dark");</script>
     <style>
@@ -21,7 +22,11 @@
             background:
                 radial-gradient(58% 55% at 68% 50%, rgba(34, 211, 238, 0.12), transparent 70%) no-repeat,
                 var(--bg);
-            overflow-x: hidden;
+        }
+
+        html,
+        body {
+            overflow-x: clip;
         }
 
         /* Full-page figure behind the text (figure.js) */
@@ -45,6 +50,8 @@
             min-height: 100svh;
             display: flex;
             flex-direction: column;
+            max-width: 1440px;
+            margin: 0 auto;
             padding: 2.2rem 2.5rem 2.5rem;
             pointer-events: none;
         }
@@ -80,7 +87,6 @@
             max-width: 30rem;
         }
 
-        .nf-kicker,
         .nf-hint {
             font-family: var(--font-mono);
             font-size: 0.72rem;
@@ -90,13 +96,9 @@
             color: var(--muted);
         }
 
-        .nf-kicker {
-            margin-bottom: 0.9rem;
-        }
-
-        .nf-kicker b,
+        /* Small mono labels sit on the teal glow: a lighter orange keeps them above 4.5:1 */
         .nf-hint b {
-            color: var(--accent-text);
+            color: #ff8a5c;
             font-weight: inherit;
         }
 
@@ -111,21 +113,8 @@
         }
 
         .nf-hint {
-            font-size: 0.66rem;
+            font-size: 0.75rem;
             letter-spacing: 0.16em;
-            margin-bottom: 2rem;
-        }
-
-        .nf-links {
-            display: flex;
-            gap: 1.8rem;
-        }
-
-        .nf-links a {
-            font-family: var(--font-mono);
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.18em;
         }
 
         @media (max-width: 900px) {
@@ -173,14 +162,9 @@
         </div>
 
         <section class="nf-body">
-            <p class="nf-kicker"><b>404 //</b> <span data-i18n="notFound.kicker">Page not found</span></p>
-            <h1 class="hex" data-i18n="notFound.heading">Nothing here — yet.</h1>
-            <p class="nf-text" data-i18n="notFound.text">The page you're looking for doesn't exist or has moved.</p>
+            <h1 class="hex" data-i18n="notFound.heading">Nothing here yet.</h1>
+            <p class="nf-text" data-i18n="notFound.text">The page you’re looking for doesn’t exist or has moved.</p>
             <p class="nf-hint"><b>//</b> <span data-i18n="notFound.hint">tap the figure to rebuild it · drag to spin</span></p>
-            <nav class="nf-links" aria-label="Pages">
-                <a href="/" data-i18n="notFound.home">Home</a>
-                <a href="/portfolio.html" data-i18n="nav.portfolio">Portfolio</a>
-            </nav>
         </section>
     </main>
 
@@ -192,9 +176,9 @@
             scrollShrink: 0, bandless: true
         };
     </script>
-    <script src="/lang.js?v=2026120902"></script>
+    <script src="/lang.js?v=2026121103"></script>
     <script src="/vendor/three-r128.min.js" defer></script>
-    <script src="/figure.js?v=2026120903" defer></script>
+    <script src="/figure.js?v=2026121103" defer></script>
 </body>
 
 </html>

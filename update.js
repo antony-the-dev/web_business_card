@@ -1,8 +1,7 @@
 // update.js: the "new version in progress" home page.
 // Blocks blur in, the name decodes, then a build log runs on its own timer. The figure
 // is left alone: it rests and waits for the visitor's tap (figure.js handles taps).
-// The log lands in about 4 s: the ticks flash in a wave, the heading shines once
-// and the release row decodes to "soon".
+// The log lands in about 4 s: the ticks flash in a wave and the release row decodes to "soon".
 (function () {
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var dict = (window.SITE_DICT && window.SITE_DICT.update) || {};
@@ -35,7 +34,7 @@
     // One short announcement per finished stage, instead of every span change
     function announce(i, kind) { status.textContent = stages[i] + ": " + (state[kind] || ""); }
 
-    function progress(pct) { bar.style.width = pct + "%"; }
+    function progress(pct) { bar.style.transform = "scaleX(" + pct / 100 + ")"; }
 
     // ----- entrance -----
     // Background tabs can leave a transition parked at its start state
@@ -128,10 +127,8 @@
     decode(nameEl, nameEl.textContent, 400, 1000);
 
 
-    // Without WebGL (or if Three.js fails) the figure never appears: drop its band and hint.
+    // Without WebGL (or if Three.js fails) the figure never appears: drop its band.
     function noFigure() {
-        var hint = document.getElementById("up-hint");
-        if (hint) hint.style.display = "none";
         document.getElementById("fig-box").style.display = "none";
         document.body.classList.add("no-fig");
     }
@@ -157,7 +154,7 @@
         finale(true);
     }
 
-    // full = the first time in this session: the tick wave and the heading shine.
+    // full = the first time in this session: the tick wave.
     // A repeat visit (language switch) only settles the log.
     function finale(full) {
         try { sessionStorage.setItem("up-done", "1"); } catch (e) { /* private mode */ }
@@ -175,9 +172,6 @@
                 setTimeout(function () { li.classList.remove("flash"); }, 500);
             }, i * 70);
         });
-        var h = document.getElementById("up-heading");
-        setTimeout(function () { h.classList.add("shine"); }, 200);
-        h.addEventListener("animationend", function () { h.classList.remove("shine"); }, { once: true });
     }
 
     // A second visit in the same session (a language switch reloads the page)

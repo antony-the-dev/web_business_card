@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Anton Lisachenko — Applied AI Specialist</title>
+    <title>Anton Lisachenko | Applied AI Specialist</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -17,18 +17,18 @@
     <meta property="og:site_name" content="Anton Lisachenko">
     <meta property="og:locale" content="en_US">
     <meta property="og:locale:alternate" content="uk_UA">
-    <meta property="og:title" content="Anton Lisachenko — Applied AI Specialist">
+    <meta property="og:title" content="Anton Lisachenko | Applied AI Specialist">
     <meta property="og:description"
         content="LLM systems, AI agents and private on-premise AI. New version of the site in progress.">
     <meta name="twitter:card" content="summary_large_image">
-    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026120901">
+    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026121103">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/jpeg">
-    <meta property="og:image:alt" content="Anton Lisachenko — Applied AI Specialist. LLM systems, AI agents and private on-prem AI.">
+    <meta property="og:image:alt" content="Anton Lisachenko, Applied AI Specialist. LLM systems, AI agents and private on-prem AI.">
     <meta name="theme-color" content="#0a2540">
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=2026120901">
+    <link rel="stylesheet" href="style.css?v=2026121103">
     <link rel="canonical" href="https://alisachenko.com/" />
     <script type="application/ld+json">
     {
@@ -52,7 +52,11 @@
             background:
                 radial-gradient(58% 55% at 68% 50%, rgba(34, 211, 238, 0.12), transparent 70%) no-repeat,
                 var(--bg);
-            overflow-x: hidden;
+        }
+
+        html,
+        body {
+            overflow-x: clip;
         }
 
         /* Full-page figure behind the text (figure.js) */
@@ -76,6 +80,8 @@
             min-height: 100svh;
             display: flex;
             flex-direction: column;
+            max-width: 1440px;
+            margin: 0 auto;
             padding: 2.2rem 2.5rem 2rem;
             pointer-events: none;
         }
@@ -97,8 +103,6 @@
         }
 
         .up-mono,
-        .up-kicker,
-        .up-hint,
         .up-links a,
         .up-foot {
             font-family: var(--font-mono);
@@ -117,48 +121,13 @@
             max-width: 32rem;
         }
 
-        .up-kicker {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.6rem;
-            font-size: 0.72rem;
-            font-weight: 500;
-            letter-spacing: 0.22em;
-            color: var(--muted);
-            margin-bottom: 1.1rem;
-        }
-
-        .up-kicker b {
-            color: var(--accent-text);
-            font-weight: inherit;
-        }
-
-        /* Live dot: the build is running */
-        .up-dot {
-            position: relative;
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: var(--teal);
-        }
-
-        /* Ping ring: transform + opacity only, so it runs on the compositor without repaints */
-        .up-dot::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: 50%;
-            background: rgba(34, 211, 238, 0.55);
-            animation: up-ping 2.2s ease-out infinite;
-        }
-
-        @keyframes up-ping {
-            0% { transform: scale(1); opacity: 1; }
-            70%, 100% { transform: scale(3.9); opacity: 0; }
+        /* Small mono labels sit on the teal glow: a lighter orange keeps them above 4.5:1 */
+        .up-wrap {
+            --accent-label: #ff8a5c;
         }
 
         .up-name {
-            margin-bottom: 0.5rem;
+            margin-bottom: 1.6rem;
             white-space: nowrap;
         }
 
@@ -170,40 +139,12 @@
             font-weight: 500;
         }
 
-        .up-role {
-            color: var(--muted);
-            font-size: 0.95rem;
-            line-height: 1.55;
-            margin-bottom: 1.8rem;
-        }
-
         .up-heading {
             font-size: clamp(1.5rem, 2.6vw, 2.1rem);
             line-height: 1.2;
             margin-bottom: 0.9rem;
             color: var(--ink);
             text-wrap: balance;
-        }
-
-        /* One light sweep across the heading at the finale */
-        .up-heading.shine {
-            background: linear-gradient(100deg, var(--ink) 40%, #ffffff 50%, var(--teal) 55%, var(--ink) 65%) 0 0 / 250% 100%;
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            animation: up-shine 1.6s ease-in-out 1 forwards;
-        }
-
-        @media (forced-colors: active) {
-            .up-heading.shine {
-                background: none;
-                color: CanvasText;
-            }
-        }
-
-        @keyframes up-shine {
-            from { background-position: 100% 0; }
-            to { background-position: 0% 0; }
         }
 
         .up-text {
@@ -261,17 +202,17 @@
 
         .up-log li.run .mk,
         .up-log li.soon .mk {
-            color: var(--accent-text);
+            color: var(--accent-label);
         }
 
         .up-log .st {
-            font-size: 0.66rem;
+            font-size: 0.72rem;
             letter-spacing: 0.16em;
             color: var(--muted);
         }
 
         .up-log li.soon .st {
-            color: var(--accent-text);
+            color: var(--accent-label);
             animation: up-blink 1.4s steps(2, jump-none) infinite;
         }
 
@@ -289,11 +230,12 @@
 
         .up-bar i {
             position: absolute;
-            inset: 0 auto 0 0;
-            width: 0;
+            inset: 0;
+            transform: scaleX(0);
+            transform-origin: left center;
             background: linear-gradient(90deg, var(--teal), #ffffff);
             box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
-            transition: width 0.6s cubic-bezier(.2, .7, .2, 1);
+            transition: transform 0.6s cubic-bezier(.2, .7, .2, 1);
         }
 
         .up-bar.live {
@@ -331,23 +273,11 @@
             letter-spacing: 0.18em;
         }
 
-        .up-hint {
-            font-size: 0.64rem;
-            letter-spacing: 0.16em;
-            color: var(--muted);
-            opacity: 0.8;
-        }
-
-        .up-hint b {
-            color: var(--accent-text);
-            font-weight: inherit;
-        }
-
         .up-foot {
             display: flex;
             justify-content: space-between;
             gap: 1rem;
-            font-size: 0.64rem;
+            font-size: 0.72rem;
             letter-spacing: 0.16em;
             color: var(--muted);
         }
@@ -429,10 +359,6 @@
                 order: 3;
             }
 
-            .up-hint {
-                order: 4;
-            }
-
             .up-name {
                 white-space: normal;
             }
@@ -461,7 +387,6 @@
 
         @media (prefers-reduced-motion: reduce) {
 
-            .up-dot::after,
             .up-log li.soon .st,
             .up-bar.live i::after {
                 animation: none;
@@ -496,15 +421,11 @@
         </div>
 
         <section class="up-body">
-            <p class="up-kicker up-in"><span class="up-dot" aria-hidden="true"></span><b>v2 //</b> <span
-                    data-i18n="update.kicker">Rebuilding</span></p>
             <h1 class="hex up-name up-in"><span class="sr-only">Anton Lisachenko</span><span id="up-name" aria-hidden="true">Anton Lisachenko</span></h1>
-            <p class="up-role up-in" data-i18n="update.role">Applied AI Specialist&nbsp;· LLM systems, AI agents, private on-prem AI</p>
 
             <h2 class="up-heading up-in" id="up-heading" data-i18n="update.heading">New version in progress.</h2>
-            <p class="up-text up-in" data-i18n="update.text">I'm rebuilding this site around what I do now: multi-agent
-                LLM systems, private AI and specifications that pass acceptance. Until it's live, email or LinkedIn
-                is the fastest way to reach me.</p>
+            <p class="up-text up-in" data-i18n="update.text">I’m rebuilding this site around what I do now: multi-agent
+                LLM systems, private AI and specifications that pass acceptance.</p>
 
             <!-- Filled by update.js from lang.js; stage changes are announced once each via #up-status -->
             <ol class="up-log up-in" id="up-log"></ol>
@@ -516,7 +437,6 @@
                 <a href="https://www.linkedin.com/in/anton-lisachenko" target="_blank" rel="noopener noreferrer"
                     data-i18n="update.linkedin">LinkedIn</a>
             </nav>
-            <p class="up-hint up-in" id="up-hint"><b>//</b> <span data-i18n="update.hint">tap the figure to rebuild it · drag to spin</span></p>
         </section>
 
         <footer class="up-foot up-in">
@@ -534,10 +454,10 @@
             buildMs: 2200   // one tap = one rebuild
         };
     </script>
-    <script src="lang.js?v=2026120903"></script>
-    <script src="update.js?v=2026120905"></script>
+    <script src="lang.js?v=2026121103"></script>
+    <script src="update.js?v=2026121103"></script>
     <script src="vendor/three-r128.min.js" defer></script>
-    <script src="figure.js?v=2026120903" defer></script>
+    <script src="figure.js?v=2026121103" defer></script>
 </body>
 
 </html>
