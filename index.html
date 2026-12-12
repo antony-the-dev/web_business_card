@@ -269,8 +269,20 @@
         }
 
         .up-links a {
+            position: relative;
             font-size: 0.78rem;
             letter-spacing: 0.18em;
+        }
+
+        /* Invisible 44px hit area; glyphs and layout are unchanged (WCAG 2.5.5) */
+        .up-links a::before {
+            content: "";
+            position: absolute;
+            left: -0.4rem;
+            right: -0.4rem;
+            top: 50%;
+            height: 44px;
+            transform: translateY(-50%);
         }
 
         .up-foot {
