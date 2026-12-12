@@ -1,6 +1,6 @@
 # Anton Lisachenko (Антон Лісаченко)
 
-> Applied AI Specialist with 7 years in IT (business analyst at HUSPI, GovTech). Builds multi-agent LLM systems, evaluation pipelines and private on-premise AI, and writes the requirements and acceptance criteria behind them. Works in English and Ukrainian. The site is being rebuilt.
+> Applied AI Specialist and business analyst with 7 years in IT. Builds multi-agent LLM systems, evaluation pipelines and private on-premise AI, and writes the requirements and acceptance criteria behind them. Works in English and Ukrainian. The site is being rebuilt.
 
 Українською: Антон Лісаченко — Applied AI Specialist і бізнес-аналітик, 7 років в ІТ, з 2019 року працює менеджером проєктів і бізнес-аналітиком. Створює LLM-системи, ШІ-агентів і приватний локальний ШІ та пише вимоги, критерії приймання і специфікації до них. Працює українською та англійською.
 
