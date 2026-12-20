@@ -95,11 +95,13 @@
     // slow on a weak connection, so wait for the page load instead of a fixed timer.
     function figureReady() {
         if (window.FIGURE) return Promise.resolve(window.FIGURE);
-        return new Promise(function (res) {
-            function settle() { until(function () { return !!window.FIGURE; }, 1500).then(function () { res(window.FIGURE || null); }); }
-            if (document.readyState === "complete") settle();
-            else window.addEventListener("load", settle, { once: true });
+        var loaded = window.FIGURE_LOAD || new Promise(function (res) {
+            if (document.readyState === "complete") res();
+            else window.addEventListener("load", res, { once: true });
         });
+        return loaded.then(function () {
+            return until(function () { return !!window.FIGURE; }, 1500);
+        }).then(function () { return window.FIGURE || null; });
     }
 
     // Glyph decode: characters settle left to right. Used for the name and the final status.

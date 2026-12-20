@@ -21,14 +21,14 @@
     <meta property="og:description"
         content="LLM systems, AI agents and private on-premise AI. New version of the site in progress.">
     <meta name="twitter:card" content="summary_large_image">
-    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026121105">
+    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026122001">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:alt" content="Anton Lisachenko, Applied AI Specialist. LLM systems, AI agents and private on-prem AI.">
     <meta name="theme-color" content="#0a2540">
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=2026121105">
+    <link rel="stylesheet" href="style.css?v=2026122001">
     <link rel="canonical" href="https://alisachenko.com/" />
     <script type="application/ld+json">
     {
@@ -466,10 +466,23 @@
             buildMs: 2200   // one tap = one rebuild
         };
     </script>
-    <script src="lang.js?v=2026121105"></script>
-    <script src="update.js?v=2026121105"></script>
-    <script src="vendor/three-r128.min.js" defer></script>
-    <script src="figure.js?v=2026121105" defer></script>
+    <script>
+        // The 3D figure loads once the text is in, so the first screen does not wait on the library.
+        // update.js waits on this promise before deciding the figure failed.
+        window.FIGURE_LOAD = new Promise(function (done) {
+            setTimeout(function () {
+                var three = document.createElement("script");
+                var fig = document.createElement("script");
+                three.src = "vendor/three-r128.min.js";
+                fig.src = "figure.js?v=2026122001";
+                three.async = fig.async = false;
+                fig.onload = fig.onerror = function () { done(); };
+                document.body.append(three, fig);
+            }, 700);
+        });
+    </script>
+    <script src="lang.js?v=2026122001"></script>
+    <script src="update.js?v=2026122001"></script>
 </body>
 
 </html>
