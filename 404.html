@@ -13,9 +13,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <meta name="theme-color" content="#0a2540">
-    <link rel="stylesheet" href="/style.css?v=2026122001">
-    <!-- Set before first paint to avoid a white flash -->
-    <script>document.documentElement.classList.add("dark");</script>
+    <link rel="stylesheet" href="/style.css?v=2026122201">
     <style>
         body {
             /* Ambient glow behind the figure */
@@ -68,20 +66,6 @@
             gap: 1rem;
         }
 
-        .nf-toprow .lang-switch {
-            margin-right: 0;
-        }
-
-        .legal-back {
-            display: inline-block;
-            font-family: var(--font-mono);
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.18em;
-            border-bottom: none;
-            padding-bottom: 0;
-        }
-
         .nf-body {
             margin: auto 0;
             max-width: 30rem;
@@ -89,10 +73,10 @@
 
         .nf-hint {
             font-family: var(--font-mono);
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             font-weight: 500;
             text-transform: uppercase;
-            letter-spacing: 0.22em;
+            letter-spacing: 0.16em;
             color: var(--muted);
         }
 
@@ -110,11 +94,6 @@
             color: var(--muted);
             line-height: 1.7;
             margin-bottom: 1.4rem;
-        }
-
-        .nf-hint {
-            font-size: 0.75rem;
-            letter-spacing: 0.16em;
         }
 
         @media (max-width: 900px) {
@@ -155,9 +134,9 @@
         <div class="nf-toprow">
             <a class="legal-back" href="/" data-i18n="notFound.back">Back to home</a>
             <div class="lang-switch" role="group" aria-label="Language">
-                <button class="lang-opt" data-lang="en" type="button" aria-label="English">EN</button><span
+                <button class="lang-opt" data-lang="en" type="button" aria-label="EN, English">EN</button><span
                     class="lang-sep" aria-hidden="true">/</span><button class="lang-opt" data-lang="uk" type="button"
-                    aria-label="Українська">UA</button>
+                    aria-label="UA, українська">UA</button>
             </div>
         </div>
 
@@ -168,17 +147,9 @@
         </section>
     </main>
 
-    <script>
-        // Read by figure.js on load: full-page figure, offset right on desktop, no hero band or scroll shrink
-        window.FIGURE_OPTS = {
-            box: "fig-box", canvas: "fig-canvas",
-            panFrac: 0.22, panY: { mobile: 0, desktop: 0 },
-            scrollShrink: 0, bandless: true
-        };
-    </script>
-    <script src="/lang.js?v=2026122001"></script>
+    <script src="/lang.js?v=2026122201"></script>
     <script src="/vendor/three-r128.min.js" defer></script>
-    <script src="/figure.js?v=2026122001" defer></script>
+    <script src="/figure.js?v=2026122201" defer></script>
 </body>
 
 </html>

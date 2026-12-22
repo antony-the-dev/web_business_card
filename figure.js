@@ -1,45 +1,25 @@
 // figure.js: a glass strut-built solid that rebuilds into the next solid on tap.
-// Needs Three.js r128. Options via window.FIGURE_OPTS, set before this file loads:
-//   box, canvas    container and canvas ids (default "hero-canvas-container" / "cube-canvas")
-//   panFrac, panY  figure offset inside its box
-//   scrollShrink   desktop shrink as the page scrolls (0 = off)
-//   scale          { desktop, mobile } scale override
-//   bandless       ignore the mobile band CSS variables
-//   frame          canvas is N times the figure's frame; the camera zooms out to match
-//   hit            id of the element that receives pointer input (default: the canvas)
-//   coreOnly       draw only the liquid core
-//   coreScale      core size multiplier
-//   buildMs        rebuild duration override (ms)
-
-
-
-
-
-// All tuning lives in SCENE_CONFIG.
+// Needs Three.js r128, #fig-box and #fig-canvas. A page can set window.FIGURE_OPTS = { buildMs }
+// before this file loads to change the rebuild time. All tuning lives in SCENE_CONFIG.
 (function () {
     const OPTS = window.FIGURE_OPTS || {};
-    const canvas = document.getElementById(OPTS.canvas || "cube-canvas");
-    const hero = document.getElementById(OPTS.box || "hero-canvas-container");
-    if (!canvas || !hero || typeof THREE === "undefined") return;
+    const canvas = document.getElementById("fig-canvas");
+    const box = document.getElementById("fig-box");
+    if (!canvas || !box || typeof THREE === "undefined") return;
     const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-    const FRAME = OPTS.frame || 1;
-    const hit = (OPTS.hit && document.getElementById(OPTS.hit)) || canvas;
-    const CORE_ONLY = !!OPTS.coreOnly, CORE_SCALE = OPTS.coreScale || 1;
 
     // ===== Palette =====
     // cube tints the wireframe and glass; scan colours the pulse light
-    const PALETTES = {
-        dark: {
-            ink: [0.93, 0.97, 1.0],        // off-white
-            cube: [0.13, 0.83, 0.93],      // cyan
-            orange: [1.0, 0.34, 0.13],
-            scan: [0.85, 1.0, 1.0],        // near-white cyan
-            glint: [1.0, 1.0, 1.0],        // pane highlight
-            // core: hot centre, cyan rim and halo, additive blending
-            coreHot: [1.0, 1.0, 1.0], coreGlow: [0.13, 0.83, 0.93], coreAdd: true, coreHalo: 1, coreAlpha: 1,
-            // thin-film iridescence on the core's grazing edge: two tints and a strength
-            coreIrid: [[0.52, 0.45, 1.0], [0.35, 1.0, 0.8]], coreIridK: 0.7
-        }
+    const COLORS = {
+        ink: [0.93, 0.97, 1.0],        // off-white
+        cube: [0.13, 0.83, 0.93],      // cyan
+        orange: [1.0, 0.34, 0.13],
+        scan: [0.85, 1.0, 1.0],        // near-white cyan
+        glint: [1.0, 1.0, 1.0],        // pane highlight
+        // core: hot centre, cyan rim and halo
+        coreHot: [1.0, 1.0, 1.0], coreGlow: [0.13, 0.83, 0.93],
+        // thin-film iridescence on the core's grazing edge: two tints and a strength
+        coreIrid: [[0.52, 0.45, 1.0], [0.35, 1.0, 0.8]], coreIridK: 0.7
     };
 
     // ===== SCENE_CONFIG =====
@@ -52,7 +32,7 @@
         shapes: ["cube", "hexPrism", "icosahedron", "octahedron"],
         // rebuild: each strut pops out, swings round and snaps into the next solid
         build: {
-            durationMs: 3000,  // first strut lift-off to the last snap
+            durationMs: OPTS.buildMs || 3000,  // first strut lift-off to the last snap
             strutMs: 900,      // one strut's trip; short vs durationMs keeps few pieces in the air
             lift: 0.3,         // pop-out distance before a strut travels
             jitter: 0.15       // shuffle in the bottom-up assembly order (0 = strict sweep)
@@ -77,7 +57,7 @@
         // core: metaballs raymarched in a proxy sphere that hugs the drops (pad = halo room, keeps it cheap);
         // smooth-min k forms the necks. A tap pours it to the shell over outMs, it re-forms over inMs.
         core: {
-            pad: 0.26, blobs: 11, k: 0.12, flow: 0.9, halo: 10, shell: 0.95, outMs: 900, inMs: 1900, energy: 0.32, goneMs: 450,
+            pad: 0.26, blobs: 11, k: 0.12, flow: 0.9, halo: 10, shell: 0.95, outMs: 900, inMs: 1900, energy: 0.32,
             // energy wave: the front expands to waveReach on a pour and recedes on re-forming
             waveReach: 2.3, waveW: 0.35,
             // desktop: the core stretches toward the cursor; after holdMs the tip pinches off `gap` further out
@@ -101,21 +81,15 @@
         // drag to spin, coasting with inertia
         touch: { spin: 0.006, friction: 0.95, maxPitch: 0.5, dragPx: 6 },
         dot: { size: 0.07, opacity: 0.85 },
-        colors: PALETTES.dark,
         cubeDiagonals: true,               // face diagonals on the cube (false = plain grid)
-        // rate: random node flares per second at rest (0 = off)
-        twinkle: { rate: 0, decay: 0.0020, blinkAmp: 1.3, blinkSpeed: 0.025 },
+        // decay: fade of the lock-in spark; blinkSpeed: slow per-node shimmer
+        twinkle: { decay: 0.0020, blinkSpeed: 0.025 },
         wobble: 0.5,           // camera axis precession (0 = plain orbit)
         entrance: { from: 1.25, ms: 1200 }, // on load, settle in from this scale
         bootFadeMs: 500,       // fade-in on load
-        scrollShrink: "scrollShrink" in OPTS ? OPTS.scrollShrink : 0.2, // desktop only: figure shrinks as the hero scrolls away (0 = off)
-        panFrac: "panFrac" in OPTS ? OPTS.panFrac : 0.20,              // shift figure toward screen-right on desktop (0 = centred)
-        // vertical offset in roughly screen pixels, positive = up
-        figurePanY: OPTS.panY || { mobile: 45, desktop: 0 }
+        panFrac: 0.22          // desktop: shift the figure toward screen-right (0 = centred)
     };
     const C = SCENE_CONFIG;
-    if (OPTS.scale) { C.cube.desktop.scale = OPTS.scale.desktop; C.cube.mobile.scale = OPTS.scale.mobile; }
-    if (OPTS.buildMs) C.build.durationMs = OPTS.buildMs;
     const WAVE_DIR = new THREE.Vector3(0.3, 1, 0.2).normalize(); // the breathing wave rolls mostly upward
 
     // viewport profile, re-evaluated on resize / rotate
@@ -125,41 +99,20 @@
     const HALF = 1.1;  // cube half-size in scene units; the other solids fit the same box
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(75, hero.clientWidth / hero.clientHeight, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(75, box.clientWidth / box.clientHeight, 0.1, 1000);
     camera.position.z = 3.0;
     // MSAA only below 2x DPR: multisampling the layered glass more than doubled the frame cost
     const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: window.devicePixelRatio < 2, alpha: true });
-    let boxW = hero.clientWidth, boxH = hero.clientHeight;   // cached: read on resize only, not every frame
+    let boxW = box.clientWidth, boxH = box.clientHeight;   // cached: read on resize only, not every frame
     renderer.setSize(boxW, boxH);
     // capped at 2: a 3x screen would render 2.25x the pixels for no visible gain
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    // mobile band: --band-up / --band-down only add transparent margin; the figure's
-    // scale and screen position stay locked to the base band height
-    function bandPx(name) {
-        if (OPTS.bandless) return 0;
-        return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+    function applyPan() {
+        camera.aspect = boxW / boxH;
+        camera.setViewOffset(boxW, boxH, vp === "desktop" ? -boxW * C.panFrac : 0, 0, boxW, boxH);
     }
-    // reference height that fixes the figure's on-screen scale (dots + geometry)
-    function heroScaleH() {
-        if (vp !== "mobile") return hero.clientHeight;
-        return Math.max(1, hero.clientHeight - bandPx("--band-up") - bandPx("--band-down"));
-    }
-
-    function applyHeroPan() {
-        const w = hero.clientWidth, h = hero.clientHeight;
-        camera.zoom = 1 / FRAME;   // oversized canvas: same figure size, more room around it
-        if (vp === "mobile") {
-            // scale locked to the base band; offset by --band-up so the figure keeps its screen position
-            const hRef = heroScaleH();
-            camera.aspect = w / hRef;                       // keep dots square vs frozen scale
-            camera.setViewOffset(w, hRef, 0, -bandPx("--band-up") + C.figurePanY.mobile, w, h);
-        } else {
-            camera.aspect = w / h;
-            camera.setViewOffset(w, h, -w * C.panFrac, C.figurePanY.desktop, w, h);
-        }
-    }
-    applyHeroPan();
+    applyPan();
 
     // ===== SOLIDS =====
     // Built face by face: strut = [p, q, n, c], tile = [[p1, p2, p3], [b1, b2, b3], n, c].
@@ -573,7 +526,7 @@
         uniforms: {
             uHot: { value: new THREE.Color() },
             uSize: { value: C.dot.size * renderer.getPixelRatio() },
-            uScale: { value: heroScaleH() / FRAME * 0.5 },
+            uScale: { value: boxH * 0.5 },
             uOpacity: { value: 0 }
         },
         // three r128 PointsMaterial size math (size * pixelRatio, scale = height / 2) plus a per-dot aSize
@@ -606,7 +559,7 @@
     // per-vertex line colour (the pulse brightens the struts it crosses)
     const lineMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0, vertexColors: true });
     let geo = null, lineGeo = null, pos, col, lcol, asz;
-    let pose, target, delayMs, locked, flash, pop, phase, groups = [];
+    let pose, target, delayMs, locked, flash, pop, phase;
 
     // (re)allocates every per-strut buffer; called on boot and whenever S changes
     function allocate() {
@@ -629,37 +582,21 @@
         delayMs = new Float32Array(S); locked = new Uint8Array(S);
     }
 
-    // group dots that share a node, so a twinkle flares the whole node
-    function settle() {
-        const map = new Map(), e6 = pose.ends;
-        for (let e = 0; e < S * 2; e++) {
-            const k = Math.round(e6[e * 3] * 100) + "," + Math.round(e6[e * 3 + 1] * 100) + "," + Math.round(e6[e * 3 + 2] * 100);
-            if (!map.has(k)) map.set(k, []);
-            map.get(k).push(e);
-        }
-        groups = Array.from(map.values());
-    }
-
     function applyColors() {
-        const cc = C.colors.cube, sc = C.colors.scan;
+        const cc = COLORS.cube, sc = COLORS.scan;
         shared.uColor.value.setRGB(cc[0], cc[1], cc[2]);
         shared.uScanColor.value.setRGB(sc[0], sc[1], sc[2]);
-        const gc = C.colors.glint;
+        const gc = COLORS.glint;
         shared.uGlintColor.value.setRGB(gc[0], gc[1], gc[2]);
-        const ik = C.colors.ink;
+        const ik = COLORS.ink;
         mat.uniforms.uHot.value.setRGB(ik[0], ik[1], ik[2]);   // bead centres
-        const ch = C.colors.coreHot, cg = C.colors.coreGlow;
+        const ch = COLORS.coreHot, cg = COLORS.coreGlow;
         core.uni.uHot.value.setRGB(ch[0], ch[1], ch[2]);   // only ever called after the core is built
         core.uni.uGlow.value.setRGB(cg[0], cg[1], cg[2]);
         shared.uCoreColor.value.setRGB(cg[0], cg[1], cg[2]);
-        core.haloBase = C.colors.coreHalo * (CORE_ONLY ? 0.55 : 1);   // softer glow when drawn alone
-        core.uni.uHaloK.value = core.haloBase;
-        core.uni.uSolid.value = C.colors.coreAlpha;
-        const ia = C.colors.coreIrid[0], ib = C.colors.coreIrid[1];
+        const ia = COLORS.coreIrid[0], ib = COLORS.coreIrid[1];
         core.uni.uIridA.value.setRGB(ia[0], ia[1], ia[2]); core.uni.uIridB.value.setRGB(ib[0], ib[1], ib[2]);
-        core.uni.uIrid.value = C.colors.coreIridK;
-        core.mesh.material.blending = C.colors.coreAdd ? THREE.AdditiveBlending : THREE.NormalBlending;
-        core.mesh.material.needsUpdate = true;
+        core.uni.uIrid.value = COLORS.coreIridK;
         solids.forEach((sd) => sd.ghost.material.color.setRGB(cc[0], cc[1], cc[2]));
     }
 
@@ -718,8 +655,8 @@
             uHot: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() },
             uFade: { value: 0 }, uBoost: { value: 1 }, uT: { value: 0 }, uHaloK: { value: 1 },
             uBlobs: { value: blobs }, uCam: { value: new THREE.Vector3(0, 0, 5) },
-            uBound: { value: 0.5 }, uK: { value: CC.k }, uHalo: { value: CC.halo * (CORE_ONLY ? 1.4 : 1) },
-            uPix: { value: 0.003 }, uLight: { value: new THREE.Vector3(0, 1, 0) }, uSolid: { value: 1 },
+            uBound: { value: 0.5 }, uK: { value: CC.k }, uHalo: { value: CC.halo },
+            uPix: { value: 0.003 }, uLight: { value: new THREE.Vector3(0, 1, 0) },
             uIridA: { value: new THREE.Color() }, uIridB: { value: new THREE.Color() }, uIrid: { value: 0 }
         };
         const VS = [
@@ -733,7 +670,7 @@
         const FS = [
             "uniform vec3 uHot, uGlow, uCam, uLight, uIridA, uIridB;",
             "uniform vec4 uBlobs[" + NB + "];",
-            "uniform float uFade, uBoost, uT, uHaloK, uBound, uK, uHalo, uPix, uSolid, uIrid;",
+            "uniform float uFade, uBoost, uT, uHaloK, uBound, uK, uHalo, uPix, uIrid;",
             "varying vec3 vPos;",
             NOISE,
             "float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }",
@@ -781,7 +718,7 @@
             // specular glint and sheen from a light fixed to the camera
             "        float rl = max(dot(reflect(rd, n), uLight), 0.0);",
             "        sc += vec3(1.0) * (1.1 * pow(rl, 60.0) + 0.14 * pow(rl, 6.0));",
-            "        col = mix(col, sc, cov); a = mix(a, mix(uSolid, 1.0, rim), cov);   // uSolid < 1: see-through centre, dense rim",
+            "        col = mix(col, sc, cov); a = mix(a, 1.0, cov);",
             "    }",
             // dither against 8-bit banding in the glow
             "    float dith = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;",
@@ -789,11 +726,10 @@
             "}"
         ].join("\n");
         const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20),
-            new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false }));
+            new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
         mesh.renderOrder = -1;   // before the glass: the panes tint it
         mesh.frustumCulled = false;   // resized in the shader every frame
         mesh.visible = false;
-        if (CORE_ONLY) { mesh.layers.set(1); camera.layers.set(1); }   // render the core only
 
         // each satellite orbits its own axis; spread (0..1) blends gathered -> scattered
         const G = CC.gathered, Sc = CC.scattered, rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
@@ -856,7 +792,7 @@
             });
             return ext + CC.pad;
         }
-        return { mesh: mesh, uni: uni, step: step, k: 0, flare: 0, scale: 1, t: 0, clock: 0, out: 0, energy: 0, waveR: 0, sp: 0, haloBase: 1, frozen: false,
+        return { mesh: mesh, uni: uni, step: step, k: 0, flare: 0, scale: 1, t: 0, clock: 0, out: 0, energy: 0, waveR: 0, sp: 0, frozen: false,
             reachK: 0, reachDir: new THREE.Vector3(1, 0, 0),
             sl: 0, slv: 0, slAxis: new THREE.Vector3(0, 1, 0), prevScroll: 0, scrollOk: false };
     })();
@@ -877,7 +813,6 @@
         const sd = solids[cur];
         pose = { ends: sd.ends.slice(), nrm: sd.nrm.slice(), ctr: sd.ctr.slice() };
         pos.array.set(pose.ends); pos.needsUpdate = true;
-        settle();
         applyColors();
         if (glazeT >= 0) glazeT = 1e9; // a viewport switch keeps the glass on
     }
@@ -901,14 +836,14 @@
     // pointer: drag to spin (mouse also pitches), a fling coasts;
     // touch-action: pan-y keeps vertical swipes scrolling the page on touch
     let spinY = 0, spinX = 0, velY = 0, velX = 0, dragging = false, dragMoved = false, pX = 0, pY = 0, dX = 0, dY = 0, pT = 0;
-    hit.style.cursor = "grab";
-    hit.style.touchAction = "pan-y";
-    hit.addEventListener("pointerdown", (e) => {
+    canvas.style.cursor = "grab";
+    canvas.style.touchAction = "pan-y";
+    canvas.addEventListener("pointerdown", (e) => {
         dragging = true; dragMoved = false; dX = pX = e.clientX; dY = pY = e.clientY; pT = performance.now(); velY = 0;
-        try { hit.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
-        hit.style.cursor = "grabbing";
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+        canvas.style.cursor = "grabbing";
     });
-    hit.addEventListener("pointermove", (e) => {
+    canvas.addEventListener("pointermove", (e) => {
         if (!dragging) return;
         const mx = e.clientX - pX, my = e.clientY - pY, nowE = performance.now(), dtE = Math.max(4, nowE - pT);
         pX = e.clientX; pY = e.clientY; pT = nowE;
@@ -922,35 +857,23 @@
     });
     const endDrag = () => {
         if (dragging && performance.now() - pT > 80) velY = 0;   // the finger stopped before lifting: no fling
-        dragging = false; hit.style.cursor = "grab";
+        dragging = false; canvas.style.cursor = "grab";
     };
-    hit.addEventListener("pointerup", endDrag);
-    hit.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
     // tap / Enter / Space: rebuild into the next solid once the breathing settles (pending)
-    let poof = -1;   // coreOnly: ms into the vanish-and-return of the drop (-1 = idle)
     function requestRebuild() {
-        if (CORE_ONLY) {
-            if (poof >= 0 || core.out > 0 || contracting) return;
-            // droplets apart: a tap regathers them
-            if (core.sp > 0.3) { core.clock = 0; firePulse(); return; }
-            poof = 0; return;
-        }
         if (building || pending || contracting || landT > 0) return;
         next = (cur + 1) % solids.length;
         pending = true; fxT = 0;
     }
-    hit.addEventListener("click", () => {
+    canvas.addEventListener("click", () => {
         if (dragMoved) { dragMoved = false; return; } // that was a spin, not a tap
         requestRebuild();
     });
-    // Page hook: the home page steps the figure in time with its build log
-    window.FIGURE = {
-        rebuild: requestRebuild,
-        busy: () => building || pending || contracting || landT > 0,
-        pulse: () => firePulse()
-    };
+    window.FIGURE = true;   // read by update.js: the figure is up
 
-    const onMq = () => { vp = mq.matches ? "mobile" : "desktop"; boot(); applyHeroPan(); mat.uniforms.uScale.value = heroScaleH() / FRAME * 0.5; };
+    const onMq = () => { vp = mq.matches ? "mobile" : "desktop"; boot(); applyPan(); mat.uniforms.uScale.value = boxH * 0.5; };
     if (mq.addEventListener) mq.addEventListener("change", onMq); else mq.addListener(onMq);
 
     // desktop: aim the lean at the cursor (smoothed in the loop)
@@ -971,36 +894,34 @@
     // keyboard: focusable button, Enter / Space rebuild; keyboard focus lights the torch on the solid
     // as the focus indicator instead of an outline round the full-bleed canvas (WCAG 2.4.7)
     let kbFocus = false;
-    hit.tabIndex = 0;
-    hit.removeAttribute("aria-hidden");
-    hit.setAttribute("role", "button");
-    hit.setAttribute("aria-label", CORE_ONLY
-        ? (document.documentElement.lang === "uk" ? "Розчинити краплю світла" : "Dissolve the drop of light")
-        : (document.documentElement.lang === "uk" ? "Перебудувати 3D-фігуру" : "Rebuild the 3D figure"));
-    hit.style.outline = "none";
-    hit.addEventListener("keydown", (e) => {
+    canvas.tabIndex = 0;
+    canvas.removeAttribute("aria-hidden");
+    canvas.setAttribute("role", "button");
+    canvas.setAttribute("aria-label", document.documentElement.lang === "uk" ? "Перебудувати 3D-фігуру" : "Rebuild the 3D figure");
+    canvas.style.outline = "none";
+    canvas.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault();   // Space would otherwise scroll the page
         requestRebuild();
     });
-    hit.addEventListener("focus", () => {
-        if (!hit.matches(":focus-visible")) return;   // mouse/touch focus: no torch jump
+    canvas.addEventListener("focus", () => {
+        if (!canvas.matches(":focus-visible")) return;   // mouse/touch focus: no torch jump
         kbFocus = true;
         mouseNdc.set(vp === "desktop" ? 2 * C.panFrac : 0, 0);   // the solid's centre on screen
     });
-    hit.addEventListener("blur", () => { kbFocus = false; });
+    canvas.addEventListener("blur", () => { kbFocus = false; });
 
     // skip all work while the figure is off screen
     let onScreen = true;
     if ("IntersectionObserver" in window) {
-        new IntersectionObserver((en) => { onScreen = en[0].isIntersecting; }).observe(hero);
+        new IntersectionObserver((en) => { onScreen = en[0].isIntersecting; }).observe(box);
     }
     // reduced motion: no breathing, pulse or lean; a tap still rebuilds
     const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // entrance: fade in and settle from a slightly larger scale
     let contracting = true;
-    const heroStart = performance.now();
+    let bootAt = 0;        // set when the first frame is due
 
     const easeOut = (p) => 1 - Math.pow(1 - p, 3);
     const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
@@ -1080,11 +1001,11 @@
             perf.n = 0; perf.ema = 16;
         }
 
-        const bootFade = Math.min(1, (now - heroStart) / C.bootFadeMs);
+        const bootFade = Math.min(1, (now - bootAt) / C.bootFadeMs);
 
         let base = cube.scale;
         if (contracting) {
-            const p = Math.min((now - heroStart) / C.entrance.ms, 1);
+            const p = Math.min((now - bootAt) / C.entrance.ms, 1);
             base = C.entrance.from + (cube.scale - C.entrance.from) * easeOut(p);
             if (p >= 1) { contracting = false; glazeT = 0; } // landed: glaze the solid
         }
@@ -1113,7 +1034,6 @@
             if (bt >= C.build.durationMs) {
                 building = false; cur = next;
                 pose = target;
-                settle();
                 // shards already sit in place; otherwise glaze bottom-up
                 glazeT = fx.shards.on ? 1e9 : 0;
                 landT = fx.shards.on ? fx.shards.glintMs : 0; // let the last docking flashes finish
@@ -1180,18 +1100,15 @@
 
         // core: dissolve / gather cycle at rest; a tap pours it into the frame, then it re-forms
         const CR = C.core;
-        // coreOnly uses its own tap timing
-        const outMs = CR.outMs * (CORE_ONLY ? 1.67 : 1), inMs = CR.inMs, goneMs = CR.goneMs * (CORE_ONLY ? 0.67 : 1);
-        if (poof >= 0 && (poof += dt) > outMs + goneMs) poof = -1;
-        const rebuilding = CORE_ONLY ? poof >= 0 : (building || pending);
+        const rebuilding = building || pending;
         core.k += ((contracting ? 0 : 1) - core.k) * ease(0.03);
         core.flare += ((rebuilding ? 1 : 0) - core.flare) * ease(rebuilding ? 0.05 : 0.02);
         const wasOut = core.out;
         // the cycle freezes during a pour so droplets leave from where they are; it resets once poured out
-        if (rebuilding) { core.out = Math.min(1, core.out + dt / outMs); core.frozen = true; }
+        if (rebuilding) { core.out = Math.min(1, core.out + dt / CR.outMs); core.frozen = true; }
         else {
             if (core.frozen) { core.clock = 0; core.sp = 0; core.frozen = false; }   // poured out: next it condenses whole
-            core.out = Math.max(0, core.out - dt / inMs);
+            core.out = Math.max(0, core.out - dt / CR.inMs);
         }
         if (wasOut > 0 && core.out === 0 && C.rebuildFx.verifyScan) firePulse();   // core re-formed: one pulse
         const pour = easeInOut(core.out);
@@ -1202,12 +1119,12 @@
         shared.uWaveR.value = core.waveR;
         const coreTarget = CR.shapes[C.shapes[building ? next : cur]] || 1;
         core.scale += (coreTarget - core.scale) * ease(0.04);
-        core.mesh.scale.setScalar(core.scale * CORE_SCALE);
+        core.mesh.scale.setScalar(core.scale);
         let spread = 0;
         if (!REDUCED) {
             core.t += dt / 1000 * CR.flow;
             const prevClock = core.clock;
-            if (!core.frozen) core.clock = (core.clock + dt * (CORE_ONLY ? 1.5 : 1)) % CR.cycleMs;   // coreOnly cycles 1.5x faster
+            if (!core.frozen) core.clock = (core.clock + dt) % CR.cycleMs;
             if (core.clock < prevClock && !rebuilding && core.out === 0) firePulse();   // cycle wrapped: regathered
             const c0 = CR.holdMs, c1 = c0 + CR.dissolveMs, c2 = c1 + CR.driftMs;
             spread = core.clock < c0 ? 0 : core.clock < c1 ? easeInOut((core.clock - c0) / CR.dissolveMs)
@@ -1226,7 +1143,7 @@
         core.slv += (CR.slosh.k * (slTarget - core.sl) - CR.slosh.damp * core.slv) * hs;
         core.sl += core.slv * hs;
         core.uni.uBound.value = core.step(REDUCED ? 0 : dt, core.sp, pour, core.t, core.reachK, core.reachDir, core.sl, core.slAxis);
-        core.uni.uHaloK.value = core.haloBase * (1 - 0.45 * core.sp);   // thinner halo while scattered
+        core.uni.uHaloK.value = 1 - 0.45 * core.sp;   // thinner halo while scattered
         const scanHit = scanK * Math.exp(-(scanY / 0.4) * (scanY / 0.4));   // the drop flares as it fires a pulse
         core.uni.uT.value = core.t;
         core.uni.uFade.value = core.k * bootFade;
@@ -1238,12 +1155,6 @@
         t += 0.01 * fr;
         angle += cube.rot * fr;
 
-        // desktop: figure shrinks in sync with the hero scrolling away
-        let shr = 1;
-        if (vp === "desktop" && C.scrollShrink > 0) {
-            const e = Math.min(1, window.scrollY / (window.innerHeight * 0.9));
-            shr = 1 - C.scrollShrink * easeInOut(e);
-        }
         // post-build settle: one small bounce, dying out fast
         let settleK = 0;
         if (settleT >= 0) {
@@ -1252,7 +1163,7 @@
             if (sp >= 1) settleT = -1;
             else if (fx.settle.on) settleK = fx.settle.amp * Math.sin(sp * Math.PI * 2) * Math.exp(-4 * sp);
         }
-        figure.scale.setScalar(base * shr * (1 + settleK));
+        figure.scale.setScalar(base * (1 + settleK));
         // lean toward the cursor (desktop), eased so it floats rather than snaps
         const lean = vp === "desktop" && !REDUCED;
         tiltX += ((lean ? aimX : 0) - tiltX) * ease(C.parallax.ease);
@@ -1269,12 +1180,7 @@
         mat.uniforms.uSize.value = C.dot.size * renderer.getPixelRatio();
         mat.uniforms.uOpacity.value = C.dot.opacity * bootFade;
 
-        // twinkle (rate = flares per second): flare a whole node at rest
-        if (!building && groups.length && Math.random() < C.twinkle.rate * dt / 1000) {
-            groups[(Math.random() * groups.length) | 0].forEach((e) => { flash[e] = 1; });
-        }
-
-        const INK = C.colors.ink, CUB = C.colors.cube, ORANGE = C.colors.orange, SC = C.colors.scan;
+        const INK = COLORS.ink, CUB = COLORS.cube, ORANGE = COLORS.orange, SC = COLORS.scan;
         const V = S * 2, sw = C.scan.width;
         // cursor torch strength (eases in/out as the pointer enters/leaves)
         shared.uHover.value += ((((mouseOn && vp === "desktop") || kbFocus) ? C.light.hover : 0) - shared.uHover.value) * ease(0.08);
@@ -1357,14 +1263,18 @@
         renderer.render(scene, camera);
     }
     const tv = new THREE.Vector3();
-    // compile() skips hidden objects: show everything for the call so no shader compiles mid-rebuild
+    function start() {
+        bootAt = last = performance.now();
+        animate();
+    }
+    // one shader per task, so no single compile holds the page up and none is left for a rebuild
+    const shaders = [solids[0].glass, core.mesh, figure];
     (function warmUp() {
-        const hidden = [];
-        scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-        try { renderer.compile(scene, camera); } catch (err) { /* optional */ }
-        hidden.forEach((o) => { o.visible = false; });
+        const o = shaders.shift();
+        if (!o) return start();
+        try { renderer.compile(o, camera); } catch (err) { /* optional */ }
+        setTimeout(warmUp, 0);
     })();
-    animate();
 
     // one resize per frame at most; also follows devicePixelRatio (zoom, moving between screens)
     let resizeQ = false, lastDpr = window.devicePixelRatio;
@@ -1373,13 +1283,13 @@
         resizeQ = true;
         requestAnimationFrame(() => {
             resizeQ = false;
-            const w = hero.clientWidth, h = hero.clientHeight;
+            const w = box.clientWidth, h = box.clientHeight;
             if (w === boxW && h === boxH && window.devicePixelRatio === lastDpr) return;
             if (window.devicePixelRatio !== lastDpr) { lastDpr = window.devicePixelRatio; renderer.setPixelRatio(Math.min(lastDpr, 2)); }
             boxW = w; boxH = h;
             renderer.setSize(w, h);
-            applyHeroPan();                                       // sets camera.aspect + view offset
-            mat.uniforms.uScale.value = heroScaleH() / FRAME * 0.5;       // keep dot attenuation frozen to base band
+            applyPan();                                       // sets camera.aspect + view offset
+            mat.uniforms.uScale.value = boxH * 0.5;       // keep dot attenuation frozen to base band
         });
     });
 })();

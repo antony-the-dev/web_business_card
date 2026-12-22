@@ -171,15 +171,6 @@ h2 {
     margin-bottom: 1rem;
 }
 
-h3 {
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--muted);
-    margin-bottom: 0.8rem;
-}
-
 /* ===== LINKS ===== */
 a {
     color: var(--ink);
@@ -233,10 +224,16 @@ a:focus-visible {
     }
 }
 
-/* ===== TAP TARGETS: invisible 44px hit area round the back link (WCAG 2.5.5),
-   same as .lang-opt ===== */
+/* ===== BACK LINK (404, privacy), with the same invisible 44px hit area as .lang-opt ===== */
 .legal-back {
     position: relative;
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    border-bottom: none;
+    padding-bottom: 0;
 }
 
 .legal-back::before {
