@@ -25,8 +25,8 @@
     // ===== SCENE_CONFIG =====
     const SCENE_CONFIG = {
         cube: {
-            desktop: { scale: 0.9, grid: 3, lineOpacity: 0.5, rot: 0.0025 },
-            mobile: { scale: 1, grid: 3, lineOpacity: 0.25, rot: 0.0025 }
+            desktop: { scale: 0.9, grid: 3, lineOpacity: 0.75, rot: 0.0025 },
+            mobile: { scale: 1, grid: 3, lineOpacity: 0.42, rot: 0.0025 }
         },
         // solids a tap steps through, in order
         shapes: ["cube", "hexPrism", "icosahedron", "octahedron"],
@@ -73,12 +73,12 @@
             // stagger: spread of the per-droplet tear-off windows; jiggle: wobble on each tear-off / merge
             stagger: 0.5, jiggle: 0.07,
             cycleMs: 15000, holdMs: 6000, dissolveMs: 3500, driftMs: 2000,
-            flare: 0.45, glassLight: 0.2, shapes: { cube: 1, hexPrism: 1, icosahedron: 1.08, octahedron: 0.85 }
+            flare: 0.45, glassLight: 0.85, strutLight: 0.75, shapes: { cube: 1, hexPrism: 1, icosahedron: 1.08, octahedron: 0.85 }
         },
         // desktop cursor lean (radians at the screen edge)
         parallax: { x: 0.16, y: 0.28, ease: 0.04 },
-        // glass light: specular glint, far-side dimming, desktop cursor torch
-        light: { spec: 0.55, shine: 28, depthFloor: 0.4, hover: 0.5, hoverR: 0.045 },
+        // glass light: softbox reflection, far-side dimming (panes / struts and beads), desktop cursor torch
+        light: { spec: 0.4, depthFloor: 0.4, wireFloor: 0.28, hover: 0.5, hoverR: 0.045 },
         // drag to spin, coasting with inertia
         touch: { spin: 0.006, friction: 0.95, maxPitch: 0.5, dragPx: 6 },
         dot: { size: 0.07, opacity: 0.85 },
@@ -228,7 +228,7 @@
             return out;
         }
     };
-    const TILT = { hexPrism: [0.42, 0, 0.18] };   // x/y/z rotation baked into a solid
+    const TILT = { hexPrism: [1.2, 0, 0.18] };   // x/y/z rotation baked into a solid
 
     // glass: one mesh per solid; the breathing offset in glassVS must match the CPU strut formula in animate()
     const shared = {
@@ -236,7 +236,7 @@
         uDir: { value: WAVE_DIR }, uScanY: { value: 99 }, uScanW: { value: C.scan.width },
         uColor: { value: new THREE.Color() }, uScanColor: { value: new THREE.Color() },
         uGlintColor: { value: new THREE.Color() }, uLight: { value: new THREE.Vector3(-0.5, 0.75, 0.45).normalize() },
-        uSpec: { value: C.light.spec }, uShine: { value: C.light.shine }, uDepthFloor: { value: C.light.depthFloor },
+        uSpec: { value: C.light.spec }, uDepthFloor: { value: C.light.depthFloor },
         uNear: { value: 1 }, uFar: { value: 5 }, uMouse: { value: new THREE.Vector2(9, 9) }, uAspect: { value: 1 },
         uHover: { value: 0 }, uHoverR: { value: C.light.hoverR },
         uCoreLight: { value: 0 }, uCoreColor: { value: new THREE.Color() }, uEnergy: { value: 0 },
@@ -251,12 +251,12 @@
         "uniform float uTime, uAmp, uOmega, uKappa, uScanY, uScanW, uScanK, uGlaze, uNear, uFar, uAspect, uHoverR, uEnergy, uWaveR, uWaveW;",
         "uniform vec3 uDir;",
         "uniform vec2 uMouse;",
-        "varying vec3 vBary, vN, vV;",
-        "varying float vFres, vScan, vGlaze, vGlint, vDepth, vHover, vCore, vEnergy;",
+        "varying vec3 vBary, vN, vV, vP;",
+        "varying float vFres, vScan, vGlaze, vGlint, vDepth, vHover, vPlane, vEnergy;",
         "void main() {",
         "    float w = 0.5 + 0.5 * sin(uOmega * uTime - uKappa * dot(aCenter, uDir));",
-        "    vCore = exp(-dot(aCenter, aCenter) * 0.8);   // lit from within: panes nearest the core glow most",
         "    vec3 p = position + aNormalF * uAmp * w;",
+        "    vP = p; vPlane = abs(dot(aNormalF, p));   // distance from the core to the pane's plane",
         "    vGlint = aGlint;",
         "    vec4 mv = modelViewMatrix * vec4(p, 1.0);",
         "    vec3 nv = normalize(normalMatrix * aNormalF), vv = normalize(-mv.xyz);",
@@ -277,24 +277,31 @@
     const glassFS = [
         "uniform vec3 uColor, uScanColor, uGlintColor, uLight;",
         "uniform vec3 uCoreColor;",
-        "uniform float uOpacity, uSpec, uShine, uDepthFloor, uHover, uCoreLight;",
-        "varying vec3 vBary, vN, vV;",
-        "varying float vFres, vScan, vGlaze, vGlint, vDepth, vHover, vCore, vEnergy;",
+        "uniform float uOpacity, uSpec, uDepthFloor, uHover, uCoreLight;",
+        "varying vec3 vBary, vN, vV, vP;",
+        "varying float vFres, vScan, vGlaze, vGlint, vDepth, vHover, vPlane, vEnergy;",
         "void main() {",
         "    float e = min(min(vBary.x, vBary.y), vBary.z);   // 0 on the pane's rim",
-        "    float rim = 1.0 - smoothstep(0.0, 0.2, e);        // inner glow hugging the rim",
-        "    float spec = uSpec * pow(abs(dot(vN, normalize(uLight + vV))), uShine);   // glint as a pane turns into the light",
+        "    float soft = 1.0 - smoothstep(0.0, 0.2, e);        // wide inner glow: flashes and energy",
+        "    float rim = 0.35 * soft + 0.65 * (1.0 - smoothstep(0.0, 0.055, e));   // polished edge: the resting glass",
+        // reflection of a rectangular softbox: it slides over coplanar panes as one sheet of glass
+        "    vec3 vv = normalize(vV), R = reflect(-vv, vN * sign(dot(vN, vv)));",
+        "    vec3 lx = normalize(cross(vec3(0.0, 1.0, 0.0), uLight)), ly = cross(uLight, lx);",
+        "    float rf = dot(R, uLight);",
+        "    vec2 q = abs(vec2(dot(R, lx), dot(R, ly)) / max(rf, 0.001));",
+        "    float spec = uSpec * step(0.001, rf) * (1.0 - smoothstep(0.42, 0.5, q.x)) * (1.0 - smoothstep(0.72, 0.8, q.y));",
         "    float hov = uHover * vHover;",
-        "    float a = (0.05 + 0.3 * rim) * (0.3 + 0.7 * vFres) + 0.45 * vScan * (0.25 + rim) + 0.8 * vGlint * (0.25 + rim)",
-        "            + spec * (0.35 + rim) + hov * (0.2 + rim);",
+        "    float a = (0.03 + 0.3 * rim) * (0.3 + 0.7 * vFres) + 0.45 * vScan * (0.25 + soft) + 0.8 * vGlint * (0.25 + soft)",
+        "            + spec * (0.3 + 0.8 * rim) + hov * (0.2 + soft);",
         "    vec3 col = mix(uColor, uScanColor, clamp(vScan + vGlint + 0.6 * hov, 0.0, 1.0));   // scan / docking flash / torch",
         "    col = mix(col, uGlintColor, clamp(spec, 0.0, 0.8));",
-        "    float cl = uCoreLight * vCore;",
-        "    a += cl * (0.3 + rim);",
+        // the core is a point light: brightest where a pane faces it, falling off with distance
+        "    float d2 = dot(vP, vP), cl = uCoreLight * vPlane * vPlane / (d2 * (0.2 + d2) + 0.001);",
+        "    cl = min(cl, 0.55) * mix(1.0, 0.3, smoothstep(-0.25, 0.25, dot(vN, vv)));   // mostly the inner walls: near panes stay clear over the core",
         "    col = mix(col, uCoreColor, clamp(cl * 1.6, 0.0, 0.6));",
-        "    a += vEnergy * (0.1 + 0.55 * rim);   // the core's light poured into the structure",
+        "    a += vEnergy * (0.1 + 0.55 * soft);   // the core's light poured into the structure",
         "    col = mix(col, uScanColor, clamp(vEnergy * 1.4, 0.0, 0.6));",
-        "    a *= mix(uDepthFloor, 1.0, vDepth);   // far side dimmer: depth",
+        "    a = a * mix(uDepthFloor, 1.0, vDepth) + cl * (0.5 + 0.9 * rim);   // far side dimmer, except for the core's light on it",
         "    gl_FragColor = vec4(col, a * uOpacity * vGlaze);",
         "}"
     ].join("\n");
@@ -542,17 +549,20 @@
             uHot: { value: new THREE.Color() },
             uSize: { value: C.dot.size * renderer.getPixelRatio() },
             uScale: { value: boxH * 0.5 },
-            uOpacity: { value: 0 }
+            uOpacity: { value: 0 },
+            uNear: shared.uNear, uFar: shared.uFar, uFloor: { value: C.light.wireFloor }
         },
         // three r128 PointsMaterial size math (size * pixelRatio, scale = height / 2) plus a per-dot aSize
         vertexShader: [
             "attribute float aSize;",
             "varying vec3 vColor;",
             "uniform float uSize;",
-            "uniform float uScale;",
+            "uniform float uScale, uNear, uFar, uFloor;",
+            "varying float vFade;",
             "void main() {",
             "    vColor = color;",
             "    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);",
+            "    vFade = mix(uFloor, 1.0, clamp((uFar + mvPosition.z) / (uFar - uNear), 0.0, 1.0));",
             "    gl_PointSize = uSize * aSize * (uScale / -mvPosition.z);",
             "    gl_Position = projectionMatrix * mvPosition;",
             "}"
@@ -562,16 +572,17 @@
             "uniform vec3 uHot;",
             "uniform float uOpacity;",
             "varying vec3 vColor;",
+            "varying float vFade;",
             "void main() {",
             "    float r = length(gl_PointCoord - 0.5) * 2.0;",
             "    if (r > 1.0) discard;",
             "    float core = 1.0 - smoothstep(0.16, 0.4, r), halo = exp(-r * r * 4.5) * (1.0 - r);",
-            "    gl_FragColor = vec4(mix(vColor, uHot, core * 0.7), uOpacity * min(1.0, core * 1.4 + 0.6 * halo));",
+            "    gl_FragColor = vec4(mix(vColor, uHot, core * 0.7), uOpacity * vFade * min(1.0, core * 1.4 + 0.6 * halo));",
             "}"
         ].join("\n"),
         transparent: true, depthWrite: false, vertexColors: true
     });
-    // per-vertex line colour (the pulse brightens the struts it crosses)
+    // per-vertex line colour (light on the struts) and alpha (far side fainter)
     const lineMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0, vertexColors: true });
     let geo = null, lineGeo = null, pos, col, lcol, asz;
     let pose, target, delayMs, locked, flash, pop, phase, air;   // air: 0..1, strut off its slot
@@ -584,7 +595,7 @@
         geo = new THREE.BufferGeometry();
         pos = new THREE.BufferAttribute(new Float32Array(V * 3), 3);
         col = new THREE.BufferAttribute(new Float32Array(V * 3), 3);
-        lcol = new THREE.BufferAttribute(new Float32Array(V * 3), 3);
+        lcol = new THREE.BufferAttribute(new Float32Array(V * 4), 4);
         asz = new THREE.BufferAttribute(new Float32Array(V).fill(1), 1);
         geo.setAttribute("position", pos); geo.setAttribute("color", col); geo.setAttribute("aSize", asz);
         lineGeo = new THREE.BufferGeometry();
@@ -998,7 +1009,7 @@
 
     const perf = { ema: 16, n: 0 };
     const coreTmp = { s: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion(), light: new THREE.Vector3(-0.45, 0.65, 0.6).normalize(),
-        ray: new THREE.Vector3(), f: new THREE.Vector3(), hit: new THREE.Vector3() };
+        mv: new THREE.Matrix4(), ray: new THREE.Vector3(), f: new THREE.Vector3(), hit: new THREE.Vector3() };
     function animate() {
         requestAnimationFrame(animate);
         const now = performance.now();
@@ -1206,6 +1217,9 @@
         const torch = shared.uHover.value > 0.01, aspect = boxW / boxH, hr = C.light.hoverR;
         const blink = C.twinkle.blinkSpeed * fr, spark = Math.exp(-dt / C.twinkle.sparkMs), pDecay = 0.05 * fr;
         shared.uAspect.value = aspect;
+        const mv = coreTmp.mv.multiplyMatrices(camera.matrixWorldInverse, figure.matrixWorld).elements;
+        const near = shared.uNear.value, far = shared.uFar.value, floor = C.light.wireFloor;
+        const glow = shared.uCoreLight.value * CR.strutLight;
         for (let i = 0; i < V; i++) {
             const j = i * 3;
             // pulse and energy-wave light on this vertex
@@ -1235,10 +1249,13 @@
             col.array[j + 2] = bl + (ORANGE[2] - bl) * f;
             // beads shrink while their strut is in the air: full size means joined
             asz.array[i] = (1 + 1.2 * pop[i] + 0.6 * lit) * (1 - 0.55 * air[i >> 1]);
-            // struts: brightened where the pulse crosses them
-            lcol.array[j] = CUB[0] + (SC[0] - CUB[0]) * lit;
-            lcol.array[j + 1] = CUB[1] + (SC[1] - CUB[1]) * lit;
-            lcol.array[j + 2] = CUB[2] + (SC[2] - CUB[2]) * lit;
+            // struts: lit by the core and by the pulse crossing them, fading toward the far side
+            const sl = Math.max(lit, Math.min(0.8, glow / (0.4 + rr * rr))), q = i * 4;
+            const dp = clamp01((far + mv[2] * P[j] + mv[6] * P[j + 1] + mv[10] * P[j + 2] + mv[14]) / (far - near));
+            lcol.array[q] = CUB[0] + (SC[0] - CUB[0]) * sl;
+            lcol.array[q + 1] = CUB[1] + (SC[1] - CUB[1]) * sl;
+            lcol.array[q + 2] = CUB[2] + (SC[2] - CUB[2]) * sl;
+            lcol.array[q + 3] = floor + (1 - floor) * dp;
         }
         col.needsUpdate = true;
         lcol.needsUpdate = true;
