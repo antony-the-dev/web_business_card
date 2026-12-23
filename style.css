@@ -199,6 +199,19 @@ a:focus-visible {
     border-radius: 2px;
 }
 
+/* Ring round the 3D figure, placed by figure.js */
+.fig-ring {
+    position: absolute;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+#fig-canvas:focus-visible + .fig-ring {
+    visibility: visible;
+}
+
 /* ===== RESPONSIVE ===== */
 @media (max-width: 900px) {
 

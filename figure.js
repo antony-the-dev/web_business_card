@@ -115,6 +115,9 @@
     // desktop: size follows the height and position the width, so a narrow window needs a smaller,
     // shifted solid to fit between the text and the edge
     let fit = 1, figX = 0;   // scale factor and the solid's centre in px
+    const ring = document.createElement("span");   // keyboard focus ring round the solid (style.css)
+    ring.className = "fig-ring";
+    canvas.after(ring);
     function applyPan() {
         fit = 1; figX = boxW / 2;
         if (vp === "desktop") {
@@ -126,6 +129,8 @@
         }
         camera.aspect = boxW / boxH;
         camera.setViewOffset(boxW, boxH, boxW / 2 - figX, 0, boxW, boxH);
+        const r = Math.min((vp === "desktop" ? 0.43 : 0.475) * boxH * fit, boxW - figX - 4);
+        ring.style.cssText = "left:" + (figX - r) + "px;top:" + (boxH / 2 - r) + "px;width:" + 2 * r + "px;height:" + 2 * r + "px";
     }
     applyPan();
 
@@ -921,8 +926,8 @@
     }, { passive: true });
     window.addEventListener("mouseout", (e) => { if (!e.relatedTarget) mouseOn = false; }); // pointer left the window
 
-    // keyboard: focusable button, Enter / Space rebuild; keyboard focus lights the torch on the solid
-    // as the focus indicator instead of an outline round the full-bleed canvas (WCAG 2.4.7)
+    // keyboard: focusable button, Enter / Space rebuild; focus shows a ring round the solid and lights
+    // the torch on it, instead of an outline round the full-bleed canvas (WCAG 2.4.7)
     let kbFocus = false;
     canvas.tabIndex = 0;
     canvas.removeAttribute("aria-hidden");
@@ -937,7 +942,7 @@
     canvas.addEventListener("focus", () => {
         if (!canvas.matches(":focus-visible")) return;   // mouse/touch focus: no torch jump
         kbFocus = true;
-        mouseNdc.set(vp === "desktop" ? 2 * C.panFrac : 0, 0);   // the solid's centre on screen
+        mouseNdc.set(2 * figX / boxW - 1, 0);   // the solid's centre on screen
     });
     canvas.addEventListener("blur", () => { kbFocus = false; });
 
@@ -946,11 +951,11 @@
     if ("IntersectionObserver" in window) {
         new IntersectionObserver((en) => { onScreen = en[0].isIntersecting; }).observe(box);
     }
-    // reduced motion: no breathing, pulse or lean; a tap still rebuilds
+    // reduced motion: a still view, no orbit, breathing, pulse, lean or coasting; a tap still rebuilds
     const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // entrance: fade in and settle from a slightly larger scale
-    let contracting = true;
+    let contracting = !REDUCED;
     let bootAt = 0;        // set when the first frame is due
 
     const easeOut = (p) => 1 - Math.pow(1 - p, 3);
@@ -1000,7 +1005,7 @@
         for (let k = 0; k < 3; k++) { out[a + k] = m[k] - d[k] * len / 2; out[a + 3 + k] = m[k] + d[k] * len / 2; }
     }
 
-    let t = 0, angle = 0, last = performance.now(), pushK = 0;
+    let t = REDUCED ? 2.2 : 0, angle = REDUCED ? 0.5 : 0, last = performance.now(), pushK = 0;
     let clock = 0;         // seconds, drives the breathing wave (CPU + shader share it)
     let breath = 1;        // 0..1: exploded-view breathing strength (settles to 0 for a rebuild)
     // pulse: ms into the current one (-1 = idle); the first fires firstDelayMs after the entrance
@@ -1182,8 +1187,7 @@
         core.mesh.visible = core.k * bootFade > 0.01 && pour < 0.985;
         shared.uCoreLight.value = CR.glassLight * core.k * bootFade * (1 + 0.4 * scanHit) * (1 - 0.35 * core.sp) * (1 - pour);
 
-        t += 0.01 * fr;
-        angle += cube.rot * fr;
+        if (!REDUCED) { t += 0.01 * fr; angle += cube.rot * fr; }
 
         // post-build settle: one small bounce, dying out fast
         let settleK = 0;
@@ -1191,7 +1195,7 @@
             settleT += dt;
             const sp = settleT / fx.settle.ms;
             if (sp >= 1) settleT = -1;
-            else if (fx.settle.on) settleK = fx.settle.amp * Math.sin(sp * Math.PI * 2) * Math.exp(-4 * sp);
+            else if (fx.settle.on && !REDUCED) settleK = fx.settle.amp * Math.sin(sp * Math.PI * 2) * Math.exp(-4 * sp);
         }
         figure.scale.setScalar(base * (1 + settleK));
         // lean toward the cursor (desktop), eased so it floats rather than snaps
@@ -1201,7 +1205,7 @@
         // spin: coast on the fling, pitch drifts back to level
         if (!dragging) {
             spinY += velY * fr; velY *= Math.pow(C.touch.friction, fr); velX = 0;
-            if (Math.abs(velY) < 1e-5) velY = 0;
+            if (REDUCED || Math.abs(velY) < 1e-5) velY = 0;
             spinX *= Math.pow(0.97, fr);
         }
         figure.rotation.set(tiltX + spinX, tiltY + spinY, 0);
@@ -1264,7 +1268,7 @@
         // camera: orbit + slow axis precession
         // dolly in through the build, ease back out over the landing
         pushK += ((building ? 1 : 0) - pushK) * ease(building ? 0.03 : 0.025);
-        const push = smooth(clamp01(pushK)) * C.rebuildFx.push;
+        const push = smooth(clamp01(pushK)) * (REDUCED ? 0 : C.rebuildFx.push);
         const camR = Math.max(3.0, HALF * cube.scale * 2.4) * (1 - push);
         camera.position.x = Math.sin(angle) * camR + Math.sin(t * 0.23) * C.wobble;
         camera.position.y = Math.sin(angle * 0.5) * 0.5 + Math.sin(t * 0.31) * C.wobble;
@@ -1300,8 +1304,13 @@
         renderer.render(scene, camera);
     }
     const tv = new THREE.Vector3();
+    // GPU reset: the page's still stands in until the browser hands the context back (three.js re-uploads)
+    const lost = (on) => { canvas.style.opacity = on ? 0 : ""; box.classList.toggle("still", on); };
+    canvas.addEventListener("webglcontextlost", () => lost(true));
+    canvas.addEventListener("webglcontextrestored", () => lost(false));
     function start() {
         bootAt = last = performance.now();
+        if (REDUCED) glazeT = 0;
         animate();
     }
     // one shader per task, so no single compile holds the page up and none is left for a rebuild
