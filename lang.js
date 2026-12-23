@@ -1,5 +1,5 @@
 // i18n: all translatable strings.
-// Switching language reloads the page, so the live WebGL scene never needs hot-patching.
+// Switching language reloads the page, so the running figure and build log never need hot-patching.
 (function () {
     var I18N = {
         en: {
@@ -13,7 +13,7 @@
                 email: "Email",
                 linkedin: "LinkedIn"
             },
-            footer: { rights: "All rights reserved.", privacy: "Privacy Policy" },
+            footer: { privacy: "Privacy Policy" },
             privacy: {
                 title: "Privacy Policy | Anton Lisachenko",
                 back: "Back to home",
@@ -35,7 +35,7 @@
                 heading: "Nothing here yet.",
                 text: "The page you’re looking for doesn’t exist or has moved.",
                 hint: "tap the figure to rebuild it · drag to spin"
-            },
+            }
         },
         uk: {
             meta: { title: "Антон Лісаченко | Applied AI Specialist" },
@@ -47,7 +47,7 @@
                 email: "Пошта",
                 linkedin: "LinkedIn"
             },
-            footer: { rights: "Всі права захищені.", privacy: "Політика приватності" },
+            footer: { privacy: "Політика приватності" },
             privacy: {
                 title: "Політика приватності | Антон Лісаченко",
                 back: "На головну",
@@ -69,7 +69,7 @@
                 heading: "Тут поки нічого немає.",
                 text: "Такої сторінки не існує або її перенесли.",
                 hint: "торкніться фігури, щоб перебудувати · потягніть, щоб покрутити"
-            },
+            }
         }
     };
 
@@ -100,13 +100,6 @@
         var val = get(el.getAttribute("data-i18n"), dict);
         if (typeof val === "string") el.textContent = val;
     });
-
-    // Localized images: src is the English default (crawlers, no JS); data-src-uk is used for UA.
-    if (lang === "uk") {
-        Array.prototype.forEach.call(document.querySelectorAll("img[data-src-uk]"), function (img) {
-            img.src = img.getAttribute("data-src-uk");
-        });
-    }
 
     // Language switch: the active option is a no-op; the other stores the choice and reloads.
     Array.prototype.forEach.call(document.querySelectorAll(".lang-opt"), function (b) {

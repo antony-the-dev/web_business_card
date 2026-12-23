@@ -1,5 +1,5 @@
 // update.js: the "new version in progress" home page.
-// Blocks blur in, the name decodes, then a build log runs on its own timer. The figure
+// The name decodes, then a build log runs on its own timer. The figure
 // is left alone: it rests and waits for the visitor's tap (figure.js handles taps).
 // The log lands in about 4 s: the ticks flash in a wave and the release row decodes to "soon".
 (function () {
@@ -36,38 +36,17 @@
 
     function progress(pct) { bar.style.transform = "scaleX(" + pct / 100 + ")"; }
 
-    // ----- entrance -----
-    // Background tabs can leave a transition parked at its start state
-    // (same guard as the old home page): if opacity never moved, force the end state.
-    function reveal(el) {
-        el.classList.add("in");
-        setTimeout(function () {
-            if (parseFloat(getComputedStyle(el).opacity) < 0.5) {
-                el.style.transition = "none";
-                el.style.opacity = "1";
-                el.style.filter = "none";
-                el.style.transform = "none";
-            }
-        }, 1000);
-    }
-    var enter = document.querySelectorAll(".up-in");
-
     if (reduceMotion) {
-        Array.prototype.forEach.call(enter, function (el) { el.classList.add("in"); });
         for (var r0 = 0; r0 < last; r0++) mark(r0, "ok");
         mark(last, "soon");
         progress(FINAL_PCT);
         return;
     }
 
-    Array.prototype.forEach.call(enter, function (el, i) {
-        setTimeout(function () { reveal(el); }, 200 + i * 120);
-    });
-
     // ----- helpers -----
     function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
 
-    // A hidden tab pauses rendering, so the figure would never finish a rebuild there.
+    // A hidden tab holds the log, so the visitor sees it run.
     function whenVisible() {
         if (!document.hidden) return Promise.resolve();
         return new Promise(function (res) {
@@ -77,68 +56,30 @@
         });
     }
 
-    // Poll a condition each frame, giving up after `max` ms so the log never stalls.
-    // Only visible time counts: a hidden tab stops frames, and the wait resumes when it is back.
-    function until(cond, max) {
-        var spent = 0, prev = performance.now();
-        return new Promise(function (res) {
-            (function check() {
-                var now = performance.now();
-                spent += Math.min(100, now - prev); prev = now;
-                if (cond() || spent > max) return res();
-                requestAnimationFrame(check);
-            })();
-        });
-    }
-
-    // The figure is ready, or failed for real: Three.js and figure.js are deferred and can be
-    // slow on a weak connection, so wait for the page load instead of a fixed timer.
-    function figureReady() {
-        if (window.FIGURE) return Promise.resolve(window.FIGURE);
-        var loaded = window.FIGURE_LOAD || new Promise(function (res) {
-            if (document.readyState === "complete") res();
-            else window.addEventListener("load", res, { once: true });
-        });
-        return loaded.then(function () {
-            return until(function () { return !!window.FIGURE; }, 1500);
-        }).then(function () { return window.FIGURE || null; });
-    }
-
     // Glyph decode: characters settle left to right. Used for the name and the final status.
     function decode(el, target, delay, dur) {
         var start = performance.now() + delay;
         function esc(c) { return c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c; }
-        return new Promise(function (res) {
-            function frame(now) {
-                var p = Math.max(0, Math.min(1, (now - start) / dur));
-                var settled = Math.floor(p * target.length);
-                var html = "";
-                for (var i = 0; i < target.length; i++) {
-                    var ch = target[i];
-                    if (i < settled || ch === " ") html += esc(ch);
-                    else html += '<span class="sc">' + esc(GLYPHS[(Math.random() * GLYPHS.length) | 0]) + "</span>";
-                }
-                el.innerHTML = html;
-                if (p < 1) requestAnimationFrame(frame); else { el.textContent = target; res(); }
+        function frame(now) {
+            var p = Math.max(0, Math.min(1, (now - start) / dur));
+            var settled = Math.floor(p * target.length);
+            var html = "";
+            for (var i = 0; i < target.length; i++) {
+                var ch = target[i];
+                if (i < settled || ch === " ") html += esc(ch);
+                else html += '<span class="sc">' + esc(GLYPHS[(Math.random() * GLYPHS.length) | 0]) + "</span>";
             }
-            requestAnimationFrame(frame);
-        });
+            el.innerHTML = html;
+            if (p < 1) requestAnimationFrame(frame); else el.textContent = target;
+        }
+        requestAnimationFrame(frame);
     }
 
     var nameEl = document.getElementById("up-name");
     decode(nameEl, nameEl.textContent, 400, 1000);
 
-
-    // Without WebGL (or if Three.js fails) the figure never appears: drop its band.
-    function noFigure() {
-        document.getElementById("fig-box").style.display = "none";
-        document.body.classList.add("no-fig");
-    }
-
     // ----- build sequence -----
     async function run() {
-        // the log does not wait for the figure; a missing figure is handled on the side
-        figureReady().then(function (fig) { if (!fig) noFigure(); });
         await sleep(650);   // let the entrance get going
 
         for (var i = 0; i < last; i++) {
@@ -183,7 +124,6 @@
     if (seen) {
         for (var r = 0; r < last; r++) mark(r, "ok");
         progress((last / stages.length) * 100);
-        figureReady().then(function (fig) { if (!fig) noFigure(); });
         sleep(400).then(whenVisible).then(function () { finale(false); });
     } else {
         run();
