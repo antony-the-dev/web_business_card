@@ -33,8 +33,8 @@
         // rebuild: each strut pops out, swings round and snaps into the next solid
         build: {
             durationMs: OPTS.buildMs || 3000,  // first strut lift-off to the last snap
-            strutMs: 900,      // one strut's trip; short vs durationMs keeps few pieces in the air
-            lift: 0.3,         // pop-out distance before a strut travels
+            strutMs: 850,      // one strut's trip; short vs durationMs keeps few pieces in the air
+            lift: { desktop: 0.22, mobile: 0.18 },   // pop-out distance before a strut travels
             jitter: 0.15       // shuffle in the bottom-up assembly order (0 = strict sweep)
         },
         // glass: one pane per lattice cell; glazeMs = bottom-up fade-in
@@ -43,11 +43,12 @@
         rebuildFx: {
             // shards: glass panes fly from the old solid and dock into the new one
             // lagMs: the glass trails the frame, so the struts read as building first
-            shards: { on: true, ms: 1300, lift: 0.4, tumble: 1.3, glintMs: 550, lagMs: 120 },
+            // ms close to build.strutMs keeps glass and frame on one front, with the next panes still in place
+            shards: { on: true, ms: 750, lift: { desktop: 0.28, mobile: 0.22 }, tumble: 0.9, glintMs: 450, lagMs: 130 },
             blueprint: { on: true, drawMs: 800, opacity: { desktop: 0.4, mobile: 0.35 } }, // next solid's dashed outline
             settle: { on: true, ms: 700, amp: 0.035 },           // one small bounce on landing
             verifyScan: true,                                    // one pulse once the core re-forms
-            push: 0.07                                           // camera dolly-in fraction mid-rebuild
+            push: -0.05                                          // camera dolly mid-rebuild (< 0 pulls back: room for the pieces)
         },
         // idle breathing: faces drift out along their normals in a travelling wave
         explode: { amp: { desktop: 0.1, mobile: 0.05 }, periodMs: 4800, wave: 2.2 },
@@ -82,12 +83,15 @@
         touch: { spin: 0.006, friction: 0.95, maxPitch: 0.5, dragPx: 6 },
         dot: { size: 0.07, opacity: 0.85 },
         cubeDiagonals: true,               // face diagonals on the cube (false = plain grid)
-        // decay: fade of the lock-in spark; blinkSpeed: slow per-node shimmer
-        twinkle: { decay: 0.0020, blinkSpeed: 0.025 },
+        // sparkMs: time constant of the lock-in spark; blinkSpeed: slow per-node shimmer
+        twinkle: { sparkMs: 260, blinkSpeed: 0.025 },
         wobble: 0.5,           // camera axis precession (0 = plain orbit)
         entrance: { from: 1.25, ms: 1200 }, // on load, settle in from this scale
         bootFadeMs: 500,       // fade-in on load
-        panFrac: 0.22          // desktop: shift the figure toward screen-right (0 = centred)
+        panFrac: 0.22,         // desktop: shift the figure toward screen-right (0 = centred)
+        // desktop: room the solid needs, so it stays off the text (`text`) and the right edge.
+        // half = its widest half-width over the canvas height; gaps in px
+        clear: { text: "main section", half: 0.37, gap: 28, edge: 16 }
     };
     const C = SCENE_CONFIG;
     const WAVE_DIR = new THREE.Vector3(0.3, 1, 0.2).normalize(); // the breathing wave rolls mostly upward
@@ -108,9 +112,20 @@
     // capped at 2: a 3x screen would render 2.25x the pixels for no visible gain
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
+    // desktop: size follows the height and position the width, so a narrow window needs a smaller,
+    // shifted solid to fit between the text and the edge
+    let fit = 1, figX = 0;   // scale factor and the solid's centre in px
     function applyPan() {
+        fit = 1; figX = boxW / 2;
+        if (vp === "desktop") {
+            const el = document.querySelector(C.clear.text);
+            const left = (el ? el.getBoundingClientRect().right : 0) + C.clear.gap, right = boxW - C.clear.edge;
+            fit = Math.max(0.4, Math.min(1, (right - left) / (2 * C.clear.half * boxH)));
+            const half = C.clear.half * boxH * fit;
+            figX = Math.max(left + half, Math.min(right - half, boxW * (0.5 + C.panFrac)));
+        }
         camera.aspect = boxW / boxH;
-        camera.setViewOffset(boxW, boxH, vp === "desktop" ? -boxW * C.panFrac : 0, 0, boxW, boxH);
+        camera.setViewOffset(boxW, boxH, boxW / 2 - figX, 0, boxW, boxH);
     }
     applyPan();
 
@@ -395,7 +410,7 @@
     // shard pose at rebuild time: breaks off, tumbles on an arc and snaps in (same path as the struts)
     const sv = new Float32Array(9), sc = [0, 0, 0], sn = [0, 0, 0];
     function shardsFrame(dt, time) {
-        const fx = C.rebuildFx.shards, L = fx.lift, g = flight.geometry.attributes;
+        const fx = C.rebuildFx.shards, L = fx.lift[vp], g = flight.geometry.attributes;
         const fp = g.position.array, fn = g.aNormalF.array, fgl = g.aGlint.array;
         for (let s = 0; s < plan.M; s++) {
             const u = clamp01((time - plan.delay[s]) / fx.ms), o9 = s * 9, o3 = s * 3;
@@ -559,7 +574,7 @@
     // per-vertex line colour (the pulse brightens the struts it crosses)
     const lineMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0, vertexColors: true });
     let geo = null, lineGeo = null, pos, col, lcol, asz;
-    let pose, target, delayMs, locked, flash, pop, phase;
+    let pose, target, delayMs, locked, flash, pop, phase, air;   // air: 0..1, strut off its slot
 
     // (re)allocates every per-strut buffer; called on boot and whenever S changes
     function allocate() {
@@ -579,7 +594,7 @@
         figure.add(wire); figure.add(nodes);
         flash = new Float32Array(V); pop = new Float32Array(V); phase = new Float32Array(V);
         for (let i = 0; i < V; i++) phase[i] = Math.random() * Math.PI * 2;
-        delayMs = new Float32Array(S); locked = new Uint8Array(S);
+        delayMs = new Float32Array(S); locked = new Uint8Array(S); air = new Float32Array(S);
     }
 
     function applyColors() {
@@ -836,7 +851,11 @@
     // pointer: drag to spin (mouse also pitches), a fling coasts;
     // touch-action: pan-y keeps vertical swipes scrolling the page on touch
     let spinY = 0, spinX = 0, velY = 0, velX = 0, dragging = false, dragMoved = false, pX = 0, pY = 0, dX = 0, dY = 0, pT = 0;
-    canvas.style.cursor = "grab";
+    // the grab cursor marks the solid itself, not the whole canvas
+    const overSolid = (e) => {
+        const b = canvas.getBoundingClientRect();
+        return Math.hypot(e.clientX - b.left - figX, e.clientY - b.top - boxH / 2) < C.clear.half * boxH * fit * 1.1;
+    };
     canvas.style.touchAction = "pan-y";
     canvas.addEventListener("pointerdown", (e) => {
         dragging = true; dragMoved = false; dX = pX = e.clientX; dY = pY = e.clientY; pT = performance.now(); velY = 0;
@@ -844,7 +863,7 @@
         canvas.style.cursor = "grabbing";
     });
     canvas.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
+        if (!dragging) { canvas.style.cursor = overSolid(e) ? "grab" : ""; return; }
         const mx = e.clientX - pX, my = e.clientY - pY, nowE = performance.now(), dtE = Math.max(4, nowE - pT);
         pX = e.clientX; pY = e.clientY; pT = nowE;
         if (!dragMoved && Math.hypot(e.clientX - dX, e.clientY - dY) > C.touch.dragPx) dragMoved = true;
@@ -857,7 +876,7 @@
     });
     const endDrag = () => {
         if (dragging && performance.now() - pT > 80) velY = 0;   // the finger stopped before lifting: no fling
-        dragging = false; canvas.style.cursor = "grab";
+        dragging = false; canvas.style.cursor = "";
     };
     canvas.addEventListener("pointerup", endDrag);
     canvas.addEventListener("pointercancel", endDrag);
@@ -951,7 +970,7 @@
     }
     const UP = [0, 1, 0];
     function strutAt(i, u, out) {
-        const a = i * 6, L = C.build.lift, fe = pose.ends, te = target.ends;
+        const a = i * 6, L = C.build.lift[vp], fe = pose.ends, te = target.ends;
         for (let k = 0; k < 3; k++) { ma[k] = (fe[a + k] + fe[a + 3 + k]) / 2; mb[k] = (te[a + k] + te[a + 3 + k]) / 2; }
         const lb = unit(ub, te[a + 3] - te[a], te[a + 4] - te[a + 1], te[a + 5] - te[a + 2], UP);
         const la = unit(ua, fe[a + 3] - fe[a], fe[a + 4] - fe[a + 1], fe[a + 5] - fe[a + 2], ub);
@@ -1003,10 +1022,10 @@
 
         const bootFade = Math.min(1, (now - bootAt) / C.bootFadeMs);
 
-        let base = cube.scale;
+        let base = cube.scale * fit;
         if (contracting) {
             const p = Math.min((now - bootAt) / C.entrance.ms, 1);
-            base = C.entrance.from + (cube.scale - C.entrance.from) * easeOut(p);
+            base = (C.entrance.from + (cube.scale - C.entrance.from) * easeOut(p)) * fit;
             if (p >= 1) { contracting = false; glazeT = 0; } // landed: glaze the solid
         }
 
@@ -1024,6 +1043,7 @@
             for (let i = 0; i < S; i++) {
                 const u = clamp01((bt - delayMs[i]) / C.build.strutMs);
                 strutAt(i, u, P);
+                air[i] = locked[i] || u >= 0.85 ? 0 : smooth(Math.min(1, u / 0.15));
                 if (u >= 0.85 && !locked[i]) {
                     locked[i] = 1;   // locked in: spark on both ends
                     flash[i * 2] = flash[i * 2 + 1] = 1;
@@ -1085,9 +1105,8 @@
             sd.ghost.material.opacity = gop;
         });
 
-        // ----- pulse: a sphere of light rolls out from the core (at rest only) -----
-        if (pulseWait > 0 && !contracting && (pulseWait -= dt) <= 0) firePulse();
-        if (building || pending) pulseT = -1;
+        // ----- pulse: a sphere of light rolls out from the core; it starts at rest and always finishes -----
+        if (pulseWait > 0 && !contracting && !building && !pending && (pulseWait -= dt) <= 0) firePulse();
         let scanY = 99, scanK = 0;
         if (pulseT >= 0) {
             pulseT += dt;
@@ -1185,7 +1204,7 @@
         // cursor torch strength (eases in/out as the pointer enters/leaves)
         shared.uHover.value += ((((mouseOn && vp === "desktop") || kbFocus) ? C.light.hover : 0) - shared.uHover.value) * ease(0.08);
         const torch = shared.uHover.value > 0.01, aspect = boxW / boxH, hr = C.light.hoverR;
-        const blink = C.twinkle.blinkSpeed * fr, fDecay = C.twinkle.decay * fr, pDecay = 0.05 * fr;
+        const blink = C.twinkle.blinkSpeed * fr, spark = Math.exp(-dt / C.twinkle.sparkMs), pDecay = 0.05 * fr;
         shared.uAspect.value = aspect;
         for (let i = 0; i < V; i++) {
             const j = i * 3;
@@ -1207,14 +1226,15 @@
             const inner = Math.exp(-(P[j] * P[j] + P[j + 1] * P[j + 1] + P[j + 2] * P[j + 2]) * 0.45) * 0.6 + 0.12 * Math.sin(phase[i]);
             let r = CUB[0] + (INK[0] - CUB[0]) * inner, g = CUB[1] + (INK[1] - CUB[1]) * inner, bl = CUB[2] + (INK[2] - CUB[2]) * inner;
             r += (SC[0] - r) * lit; g += (SC[1] - g) * lit; bl += (SC[2] - bl) * lit;
-            // orange flare on top (slow fade) + a quick size pop when a strut locks
-            if (flash[i] > 0) { flash[i] -= fDecay; if (flash[i] < 0) flash[i] = 0; }
+            // orange spark on top + a quick size pop when a strut locks
+            if (flash[i] > 0) { flash[i] *= spark; if (flash[i] < 0.01) flash[i] = 0; }
             if (pop[i] > 0) { pop[i] -= pDecay; if (pop[i] < 0) pop[i] = 0; }
             const f = flash[i];
             col.array[j] = r + (ORANGE[0] - r) * f;
             col.array[j + 1] = g + (ORANGE[1] - g) * f;
             col.array[j + 2] = bl + (ORANGE[2] - bl) * f;
-            asz.array[i] = 1 + 1.2 * pop[i] + 0.6 * lit;
+            // beads shrink while their strut is in the air: full size means joined
+            asz.array[i] = (1 + 1.2 * pop[i] + 0.6 * lit) * (1 - 0.55 * air[i >> 1]);
             // struts: brightened where the pulse crosses them
             lcol.array[j] = CUB[0] + (SC[0] - CUB[0]) * lit;
             lcol.array[j + 1] = CUB[1] + (SC[1] - CUB[1]) * lit;

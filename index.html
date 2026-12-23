@@ -21,14 +21,14 @@
     <meta property="og:description"
         content="LLM systems, AI agents and private on-premise AI. New version of the site in progress.">
     <meta name="twitter:card" content="summary_large_image">
-    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026122302">
+    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026122303">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:alt" content="Anton Lisachenko, Applied AI Specialist. LLM systems, AI agents and private on-prem AI.">
     <meta name="theme-color" content="#0a2540">
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=2026122302">
+    <link rel="stylesheet" href="style.css?v=2026122303">
     <link rel="canonical" href="https://alisachenko.com/" />
     <script type="application/ld+json">
     {
@@ -71,18 +71,22 @@
             height: 100%;
         }
 
-        /* Still of the figure, placed where figure.js draws it: 22% right of centre, as tall as the box */
+        /* Still of the figure, placed and sized as figure.js draws it: 22% right of centre and as tall as
+           the box, smaller and shifted when the window leaves less room beside the text */
         #fig-box.still::before {
+            --text: calc(max(0px, (100vw - 1440px) / 2) + 34.5rem + 28px);
+            --size: min(100vh, (100vw - var(--text) - 16px) / 0.74);
             content: "";
             position: absolute;
-            left: 72%;
-            height: 100%;
+            left: clamp(var(--text) + 0.37 * var(--size), 72%, 100% - 16px - 0.37 * var(--size));
+            top: 50%;
+            height: var(--size);
             aspect-ratio: 1;
-            transform: translateX(-50%);
+            transform: translate(-50%, -50%);
             background: url("figure-still.webp") center / contain no-repeat;
         }
 
-        /* Taps fall through the text layer to the figure; only links and buttons catch them */
+        /* Taps fall through the text layer to the figure; the text itself stays selectable */
         .up-wrap {
             position: relative;
             z-index: 1;
@@ -97,7 +101,9 @@
         }
 
         .up-wrap a,
-        .up-wrap button {
+        .up-wrap button,
+        .up-body > *,
+        .up-foot > * {
             pointer-events: auto;
         }
 
@@ -345,6 +351,7 @@
 
             #fig-box.still::before {
                 left: 50%;
+                height: 100%;
             }
 
             .up-wrap {
@@ -449,7 +456,7 @@
     </main>
 
     <script>
-        window.FIGURE_OPTS = { buildMs: 2200 };   // read by figure.js
+        window.FIGURE_OPTS = { buildMs: 2600 };   // read by figure.js
 
         // The 3D figure loads once the text is in, so the first screen does not wait on the library.
         // Without a GPU the browser refuses this context: a still of the figure stands in, and a tap
@@ -461,7 +468,7 @@
             function load() {
                 var three = document.createElement("script"), fig = document.createElement("script");
                 three.src = "vendor/three-r128.min.js";
-                fig.src = "figure.js?v=2026122302";
+                fig.src = "figure.js?v=2026122303";
                 three.async = fig.async = false;
                 fig.onload = fig.onerror = function () { box.classList.toggle("still", !window.FIGURE); };
                 document.body.append(three, fig);
@@ -474,8 +481,8 @@
             }, 700);
         })();
     </script>
-    <script src="lang.js?v=2026122302"></script>
-    <script src="update.js?v=2026122302"></script>
+    <script src="lang.js?v=2026122303"></script>
+    <script src="update.js?v=2026122303"></script>
 </body>
 
 </html>

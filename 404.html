@@ -13,7 +13,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <meta name="theme-color" content="#0a2540">
-    <link rel="stylesheet" href="/style.css?v=2026122302">
+    <link rel="stylesheet" href="/style.css?v=2026122303">
     <style>
         body {
             /* Ambient glow behind the figure */
@@ -40,7 +40,7 @@
             height: 100%;
         }
 
-        /* Taps pass through the text layer to the figure; only links and buttons catch them */
+        /* Taps pass through the text layer to the figure; the text itself stays selectable */
         .nf-wrap {
             position: relative;
             z-index: 1;
@@ -55,7 +55,8 @@
         }
 
         .nf-wrap a,
-        .nf-wrap button {
+        .nf-wrap button,
+        .nf-body > * {
             pointer-events: auto;
         }
 
@@ -147,9 +148,9 @@
         </section>
     </main>
 
-    <script src="/lang.js?v=2026122302"></script>
+    <script src="/lang.js?v=2026122303"></script>
     <script src="/vendor/three-r128.min.js" defer></script>
-    <script src="/figure.js?v=2026122302" defer></script>
+    <script src="/figure.js?v=2026122303" defer></script>
 </body>
 
 </html>
