@@ -21,14 +21,14 @@
     <meta property="og:description"
         content="LLM systems, AI agents and private on-premise AI. New version of the site in progress.">
     <meta name="twitter:card" content="summary_large_image">
-    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026123002">
+    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026123003">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:alt" content="Anton Lisachenko, Applied AI Specialist. LLM systems, AI agents and private on-prem AI.">
     <meta name="theme-color" content="#0a2540">
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=2026123002">
+    <link rel="stylesheet" href="style.css?v=2026123003">
     <link rel="canonical" href="https://alisachenko.com/" />
     <script type="application/ld+json">
     {
@@ -149,7 +149,8 @@
             color: var(--teal);
             opacity: 0.75;
             font-family: var(--font-mono);
-            font-weight: 500;
+            font-weight: 400;
+            font-size: 0.85em;   /* lighter and smaller than the name, so the glyphs do not outweigh it */
         }
 
         /* Typed-in text (update.js): a letter is unseen, then a glyph stands over it, then it shows */
@@ -242,8 +243,13 @@
             color: var(--muted);
         }
 
+        /* Orange marks what is not finished yet: the running stage, then "soon" */
+        .up-log li.run .st,
         .up-log li.soon .st {
             color: var(--accent-label);
+        }
+
+        .up-log li.soon .st {
             animation: up-blink 1.4s steps(2, jump-none) infinite;
         }
 
@@ -498,7 +504,7 @@
             function load() {
                 var three = document.createElement("script"), fig = document.createElement("script");
                 three.src = "vendor/three-r128.min.js";
-                fig.src = "figure.js?v=2026123002";
+                fig.src = "figure.js?v=2026123003";
                 three.async = fig.async = false;
                 fig.onload = fig.onerror = function () { box.classList.toggle("still", !window.FIGURE); };
                 document.body.append(three, fig);
@@ -511,8 +517,8 @@
             }, 700);
         })();
     </script>
-    <script src="lang.js?v=2026123002"></script>
-    <script src="update.js?v=2026123002"></script>
+    <script src="lang.js?v=2026123003"></script>
+    <script src="update.js?v=2026123003"></script>
 </body>
 
 </html>
