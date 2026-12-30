@@ -87,8 +87,9 @@
         twinkle: { sparkMs: 260, blinkSpeed: 0.025 },
         wobble: 0.5,           // camera axis precession (0 = plain orbit)
         // on load the struts fly in from a loose cloud (`from` x their slot's distance, plus `spread`)
-        // as short stubs (`stub` of their length) and build the first solid; then the glass and the core follow
-        assemble: { from: 1.3, spread: 0.25, stub: 0.3 },
+        // as short stubs (`stub` of their length) and build the first solid; then the glass and the core follow.
+        // speed: how much faster than a tap's rebuild all of that runs
+        assemble: { from: 1.3, spread: 0.25, stub: 0.3, speed: 1.5 },
         bootFadeMs: 500,       // fade-in on load
         panFrac: 0.22,         // desktop: shift the figure toward screen-right (0 = centred)
         // desktop: room the solid needs, so it stays off the text (`text`) and the right edge.
@@ -836,6 +837,7 @@
     let landT = 0;         // ms left of the docking flashes after a rebuild (shards stay on screen)
     let settleT = -1;      // ms into the post-build settle bounce (-1 = idle)
     let assembling = false; // the first build, from loose struts
+    let pace = 1;          // time scale: above 1 from the first build until its core has formed
     function boot() {
         const prevS = S;
         buildSolids(C.cube[vp].grid);
@@ -845,7 +847,7 @@
         allocateFlight(Math.max(...solids.map((sd) => sd.T)));
         if (assembling) glazeT = 0;   // a viewport switch mid-assembly lands on the finished solid
         cur %= solids.length; next = cur; building = pending = assembling = false; landT = 0;
-        vis.fill(1);
+        vis.fill(1); pace = 1;
         const sd = solids[cur];
         pose = { ends: sd.ends.slice(), nrm: sd.nrm.slice(), ctr: sd.ctr.slice() };
         pos.array.set(pose.ends); pos.needsUpdate = true;
@@ -872,6 +874,7 @@
         vis.fill(0);
         core.out = 1; core.frozen = true;   // the core condenses once the frame stands
         assembling = pending = true; fxT = 0;
+        pace = A.speed; breath = 0.3;   // a short lead for the outline
     }
 
     function startBuild() {
@@ -1067,13 +1070,13 @@
         const bTarget = (pending || building || landT > 0) ? 0 : 1;
         breath += (bTarget - breath) * ease(bTarget ? 0.02 : 0.14);
         const fx = C.rebuildFx;
-        if (pending || building) fxT += dt;
+        if (pending || building) fxT += dt * pace;
         if (pending && breath < 0.02) { breath = 0; pending = false; startBuild(); }
 
         // ----- rebuild in progress -----
         const P = pos.array;
         if (building) {
-            bt += dt;
+            bt += dt * pace;
             for (let i = 0; i < S; i++) {
                 const u = clamp01((bt - delayMs[i]) / C.build.strutMs);
                 strutAt(i, u, P);
@@ -1116,7 +1119,7 @@
         shared.uTime.value = clock;
 
         // ----- glass: current solid at rest; flying shards and the next blueprint during a rebuild -----
-        if (glazeT >= 0 && !building && !pending) glazeT += dt;
+        if (glazeT >= 0 && !building && !pending) glazeT += dt * pace;
         const gBase = C.glass.opacity[vp] * bootFade;
         const flying = fx.shards.on && !assembling && (building || landT > 0);
         flight.visible = flying;
@@ -1164,7 +1167,8 @@
         if (rebuilding) { core.out = Math.min(1, core.out + dt / CR.outMs); core.frozen = true; }
         else {
             if (core.frozen) { core.clock = 0; core.sp = 0; core.frozen = false; }   // poured out: next it condenses whole
-            core.out = Math.max(0, core.out - dt / CR.inMs);
+            core.out = Math.max(0, core.out - dt * pace / CR.inMs);
+            if (core.out === 0) pace = 1;
         }
         if (wasOut > 0 && core.out === 0 && C.rebuildFx.verifyScan) firePulse();   // core re-formed: one pulse
         const pour = easeInOut(core.out);
