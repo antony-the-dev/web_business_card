@@ -1,6 +1,6 @@
 // update.js: the "new version in progress" home page.
-// The name decodes and the rest of the text types itself in, then a build log runs on its own
-// timer. The figure assembles on its own and then waits for the visitor's tap (figure.js).
+// The name decodes while the page's blocks rise in (CSS), then a build log runs on its own
+// timer. The figure unfolds on its own and then waits for the visitor's tap (figure.js).
 // The log lands in about 4 s: the ticks flash in a wave and the release row decodes to "soon".
 (function () {
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -75,53 +75,20 @@
         requestAnimationFrame(frame);
     }
 
-    // Type-in: the text is laid out from the start, so nothing shifts. Letters stay unseen until a
-    // short front of glyphs has swept over them, left to right.
-    var FRONT = 4, GLYPH_MS = 45;
-    function type(el, delay, dur) {
-        var text = el.textContent, chars = [];
-        el.textContent = "";
-        text.split(/(\s+)/).forEach(function (part) {
-            if (!part.trim()) return el.append(part);
-            Array.from(part).forEach(function (ch) {
-                var s = document.createElement("span");
-                s.className = "tp";
-                s.textContent = ch;
-                chars.push(s);
-                el.append(s);
-            });
-        });
-        var start = performance.now() + delay, n = chars.length, shown = 0, tick = -1;
-        function frame(now) {
-            var p = Math.max(0, Math.min(1, (now - start) / dur));
-            var head = Math.floor(p * (n + FRONT)), t = (now / GLYPH_MS) | 0;
-            for (; shown < Math.min(n, head - FRONT); shown++) chars[shown].className = "";
-            if (t !== tick) {
-                tick = t;
-                for (var i = shown; i < Math.min(n, head); i++) {
-                    chars[i].className = "tp sc";
-                    chars[i].dataset.g = GLYPHS[(Math.random() * GLYPHS.length) | 0];
-                }
-            }
-            if (p < 1) requestAnimationFrame(frame); else el.textContent = text;
-        }
-        requestAnimationFrame(frame);
-    }
+    // A reload in the same session (a language switch) skips the entrance effects.
+    var seen = false;
+    try { seen = sessionStorage.getItem("up-done") === "1"; } catch (e) { /* private mode */ }
 
-    // Each block starts on its turn (--i), the same beat the CSS entrance uses
-    function turn(el) {
-        return 200 + 120 * (parseFloat(getComputedStyle(el).getPropertyValue("--i")) || 0);
-    }
-
+    // The name starts on its block's turn (--i), the beat the CSS entrance uses.
+    // A script that arrives once the block has faded in leaves the name alone: it is already readable.
     var nameEl = document.getElementById("up-name");
-    decode(nameEl, nameEl.textContent, turn(nameEl), 1000);
-    Array.prototype.forEach.call(document.querySelectorAll("[data-type]"), function (el) {
-        type(el, turn(el), Math.min(900, 300 + 7 * el.textContent.length));
-    });
+    var block = getComputedStyle(nameEl.parentNode);
+    var turn = 80 + 60 * (parseFloat(block.getPropertyValue("--i")) || 0);
+    if (!seen && parseFloat(block.opacity) < 0.5) decode(nameEl, nameEl.textContent, turn + 120, 900);
 
     // ----- build sequence -----
     async function run() {
-        await sleep(650);   // let the entrance get going
+        await sleep(500);   // let the entrance get going
 
         for (var i = 0; i < last; i++) {
             await whenVisible();
@@ -158,10 +125,7 @@
         });
     }
 
-    // A second visit in the same session (a language switch reloads the page)
-    // skips the build and lands straight on the finale.
-    var seen = false;
-    try { seen = sessionStorage.getItem("up-done") === "1"; } catch (e) { /* private mode */ }
+    // A repeat visit skips the build and lands straight on the finale.
     if (seen) {
         for (var r = 0; r < last; r++) mark(r, "ok");
         progress((last / stages.length) * 100);
