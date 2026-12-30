@@ -21,14 +21,14 @@
     <meta property="og:description"
         content="LLM systems, AI agents and private on-premise AI. New version of the site in progress.">
     <meta name="twitter:card" content="summary_large_image">
-    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026122305">
+    <meta property="og:image" content="https://alisachenko.com/og-image.jpg?v=2026123001">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:alt" content="Anton Lisachenko, Applied AI Specialist. LLM systems, AI agents and private on-prem AI.">
     <meta name="theme-color" content="#0a2540">
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="style.css?v=2026122305">
+    <link rel="stylesheet" href="style.css?v=2026123001">
     <link rel="canonical" href="https://alisachenko.com/" />
     <script type="application/ld+json">
     {
@@ -150,6 +150,24 @@
             opacity: 0.75;
             font-family: var(--font-mono);
             font-weight: 500;
+        }
+
+        /* Typed-in text (update.js): a letter is unseen, then a glyph stands over it, then it shows */
+        .tp {
+            position: relative;
+            color: transparent;
+        }
+
+        .tp.sc::before {
+            content: attr(data-g);
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--teal);
+            opacity: 0.75;
+            font-family: var(--font-mono);
+            font-weight: 500;
+            letter-spacing: 0;
         }
 
         .up-heading {
@@ -320,6 +338,15 @@
             from { opacity: 0; filter: blur(8px); transform: translateY(10px); }
         }
 
+        /* Typed-in blocks stay sharp: they only wait for their turn */
+        .up-type {
+            animation: up-wait 0s calc(0.2s + var(--i) * 0.12s) backwards;
+        }
+
+        @keyframes up-wait {
+            from { opacity: 0; }
+        }
+
         .sr-only {
             position: absolute;
             width: 1px;
@@ -405,6 +432,7 @@
         @media (prefers-reduced-motion: reduce) {
 
             .up-in,
+            .up-type,
             .up-log li.soon .st,
             .up-bar.live i::after {
                 animation: none;
@@ -420,9 +448,9 @@
 <body>
 
     <main class="up-wrap">
-        <div class="up-toprow up-in" style="--i:0">
-            <span class="up-mono">alisachenko.com</span>
-            <div class="lang-switch" role="group" aria-label="Language">
+        <div class="up-toprow" style="--i:0">
+            <span class="up-mono up-type" data-type>alisachenko.com</span>
+            <div class="lang-switch up-in" role="group" aria-label="Language">
                 <button class="lang-opt" data-lang="en" type="button" aria-label="EN, English">EN</button><span
                     class="lang-sep" aria-hidden="true">/</span><button class="lang-opt" data-lang="uk" type="button"
                     aria-label="UA, українська">UA</button>
@@ -430,10 +458,10 @@
         </div>
 
         <section class="up-body">
-            <h1 class="hex up-name up-in" style="--i:1"><span class="sr-only">Anton Lisachenko</span><span id="up-name" aria-hidden="true">Anton Lisachenko</span></h1>
+            <h1 class="hex up-name up-type" style="--i:1"><span class="sr-only">Anton Lisachenko</span><span id="up-name" aria-hidden="true">Anton Lisachenko</span></h1>
 
-            <h2 class="up-heading up-in" style="--i:2" id="up-heading" data-i18n="update.heading">New version in progress.</h2>
-            <p class="up-text up-in" style="--i:3" data-i18n="update.text">I’m rebuilding this site around what I do now: multi-agent
+            <h2 class="up-heading up-type" style="--i:2" id="up-heading" data-i18n="update.heading" data-type>New version in progress.</h2>
+            <p class="up-text up-type" style="--i:3" data-i18n="update.text" data-type>I’m rebuilding this site around what I do now: multi-agent
                 LLM systems, private AI and specifications that pass acceptance.</p>
 
             <!-- Filled by update.js from lang.js; stage changes are announced once each via #up-status -->
@@ -441,16 +469,16 @@
             <p class="sr-only" id="up-status" role="status"></p>
             <div class="up-bar up-in" style="--i:5" aria-hidden="true"><i id="up-bar"></i></div>
 
-            <nav class="up-links up-in" style="--i:6" aria-label="Contact">
-                <a href="mailto:antonlisachenko@gmail.com" data-i18n="update.email">Email</a>
+            <nav class="up-links up-type" style="--i:6" aria-label="Contact">
+                <a href="mailto:antonlisachenko@gmail.com" data-i18n="update.email" data-type>Email</a>
                 <a href="https://www.linkedin.com/in/anton-lisachenko" target="_blank" rel="noopener noreferrer"
-                    data-i18n="update.linkedin">LinkedIn</a>
+                    data-i18n="update.linkedin" data-type>LinkedIn</a>
             </nav>
         </section>
 
-        <footer class="up-foot up-in" style="--i:7">
-            <span>&copy; 2026 · Anton Lisachenko</span>
-            <a href="privacy.html" data-i18n="footer.privacy">Privacy Policy</a>
+        <footer class="up-foot up-type" style="--i:7">
+            <span data-type>&copy; 2026 · Anton Lisachenko</span>
+            <a href="privacy.html" data-i18n="footer.privacy" data-type>Privacy Policy</a>
         </footer>
     </main>
 
@@ -470,7 +498,7 @@
             function load() {
                 var three = document.createElement("script"), fig = document.createElement("script");
                 three.src = "vendor/three-r128.min.js";
-                fig.src = "figure.js?v=2026122305";
+                fig.src = "figure.js?v=2026123001";
                 three.async = fig.async = false;
                 fig.onload = fig.onerror = function () { box.classList.toggle("still", !window.FIGURE); };
                 document.body.append(three, fig);
@@ -483,8 +511,8 @@
             }, 700);
         })();
     </script>
-    <script src="lang.js?v=2026122305"></script>
-    <script src="update.js?v=2026122305"></script>
+    <script src="lang.js?v=2026123001"></script>
+    <script src="update.js?v=2026123001"></script>
 </body>
 
 </html>
