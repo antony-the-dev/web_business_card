@@ -46,7 +46,7 @@
             // ms close to build.strutMs keeps glass and frame on one front, with the next panes still in place
             shards: { on: true, ms: 750, lift: { desktop: 0.28, mobile: 0.22 }, tumble: 0.9, glintMs: 450, lagMs: 130 },
             blueprint: { on: true, drawMs: 800, opacity: { desktop: 0.4, mobile: 0.35 } }, // next solid's dashed outline
-            settle: { on: true, ms: 700, amp: 0.035 },           // one small bounce on landing
+            settle: { on: true, ms: 600, amp: 0.05 },            // one small bounce as the core re-forms
             verifyScan: true,                                    // one pulse once the core re-forms
             push: -0.05                                          // camera dolly mid-rebuild (< 0 pulls back: room for the pieces)
         },
@@ -58,7 +58,7 @@
         // core: metaballs raymarched in a proxy sphere that hugs the drops (pad = halo room, keeps it cheap);
         // smooth-min k forms the necks. A tap pours it to the shell over outMs, it re-forms over inMs.
         core: {
-            pad: 0.26, blobs: 11, k: 0.12, flow: 0.9, halo: 10, shell: 0.95, outMs: 900, inMs: 1900, energy: 0.32,
+            pad: 0.26, blobs: 11, k: 0.12, flow: 0.9, halo: 10, shell: 0.95, outMs: 900, inMs: 1300, energy: 0.32,
             // energy wave: the front expands to waveReach on a pour and recedes on re-forming
             waveReach: 2.3, waveW: 0.35,
             // desktop: the core stretches toward the cursor; after holdMs the tip pinches off `gap` further out
@@ -66,30 +66,32 @@
             // scroll slosh: underdamped spring (k, damp), offset capped at `max` core units,
             // saturating at `speed` px/s; the cap keeps the drop from tearing apart
             slosh: { max: 0.2, speed: 1500, k: 110, damp: 7 },
-            gathered: { r0: 0.15, r: [0.075, 0.105], dist: [0.06, 0.1] },
+            gathered: { r0: 0.17, r: [0.075, 0.105], dist: [0.06, 0.1] },
             scattered: { r0: 0.085, r: [0.045, 0.08], dist: [0.26, 0.5] },
             // the last `spray.n` satellites are tiny droplets flung further out
             spray: { n: 3, r: [0.022, 0.036], dist: [0.5, 0.64] },
             // stagger: spread of the per-droplet tear-off windows; jiggle: wobble on each tear-off / merge
             stagger: 0.5, jiggle: 0.07,
             cycleMs: 15000, holdMs: 6000, dissolveMs: 3500, driftMs: 2000,
-            flare: 0.45, glassLight: 0.85, strutLight: 0.75, shapes: { cube: 1, hexPrism: 1, icosahedron: 1.08, octahedron: 0.85 }
+            flare: 0.45, glassLight: 1.05, strutLight: 0.75,
+            // glow: a soft halo round the core, `r` scene units wide; white: how far the core's light on the glass leans to white
+            glow: { r: 1.15, k: 0.42 }, white: 0.45, shapes: { cube: 1, hexPrism: 1, icosahedron: 1.08, octahedron: 0.85 }
         },
         // desktop cursor lean (radians at the screen edge)
         parallax: { x: 0.16, y: 0.28, ease: 0.04 },
         // glass light: softbox reflection, far-side dimming (panes / struts and beads), desktop cursor torch
-        light: { spec: 0.4, depthFloor: 0.4, wireFloor: 0.28, hover: 0.5, hoverR: 0.045 },
+        light: { spec: 0.4, depthFloor: 0.2, wireFloor: 0.15, hover: 0.5, hoverR: 0.045 },
         // drag to spin, coasting with inertia
-        touch: { spin: 0.006, friction: 0.95, maxPitch: 0.5, dragPx: 6 },
+        touch: { spin: 0.006, friction: 0.97, maxPitch: 0.5, dragPx: 6 },
         dot: { size: 0.07, opacity: 0.85 },
         cubeDiagonals: true,               // face diagonals on the cube (false = plain grid)
         // sparkMs: time constant of the lock-in spark; blinkSpeed: slow per-node shimmer
         twinkle: { sparkMs: 260, blinkSpeed: 0.025 },
         wobble: 0.5,           // camera axis precession (0 = plain orbit)
-        // on load the struts fly in from a loose cloud (`from` x their slot's distance, plus `spread`)
-        // as short stubs (`stub` of their length) and build the first solid; then the glass and the core follow.
-        // speed: how much faster than a tap's rebuild all of that runs
-        assemble: { from: 1.3, spread: 0.25, stub: 0.3, speed: 1.5 },
+        // on load the core shows alone for leadMs, then fires a pulse and the first solid builds round it
+        // like a rebuild: struts and panes fly in from a loose cloud (`from` x their slot's distance, plus
+        // `spread`), small at first (`stub` of their size). speed: how much faster than a tap's rebuild
+        assemble: { from: 1.3, spread: 0.25, stub: 0.3, speed: 1.5, leadMs: 600 },
         bootFadeMs: 500,       // fade-in on load
         panFrac: 0.22,         // desktop: shift the figure toward screen-right (0 = centred)
         // desktop: room the solid needs, so it stays off the text (`text`) and the right edge.
@@ -268,7 +270,7 @@
         "    vGlint = aGlint;",
         "    vec4 mv = modelViewMatrix * vec4(p, 1.0);",
         "    vec3 nv = normalize(normalMatrix * aNormalF), vv = normalize(-mv.xyz);",
-        "    vFres = pow(1.0 - abs(dot(nv, vv)), 2.0);",
+        "    vFres = pow(1.0 - abs(dot(nv, vv)), 3.0);",
         "    vN = nv; vV = vv;",
         "    vDepth = clamp((uFar + mv.z) / (uFar - uNear), 0.0, 1.0);   // 1 = nearest pane, 0 = far side",
         "    float rr = length(p), s = (rr - uScanY) / uScanW;",
@@ -299,17 +301,18 @@
         "    vec2 q = abs(vec2(dot(R, lx), dot(R, ly)) / max(rf, 0.001));",
         "    float spec = uSpec * step(0.001, rf) * (1.0 - smoothstep(0.42, 0.5, q.x)) * (1.0 - smoothstep(0.72, 0.8, q.y));",
         "    float hov = uHover * vHover;",
-        "    float a = (0.03 + 0.3 * rim) * (0.3 + 0.7 * vFres) + 0.45 * vScan * (0.25 + soft) + 0.8 * vGlint * (0.25 + soft)",
+        "    float a = (0.02 + 0.3 * rim) * (0.16 + 0.84 * vFres) + 0.45 * vScan * (0.25 + soft) + 0.8 * vGlint * (0.25 + soft)",
         "            + spec * (0.3 + 0.8 * rim) + hov * (0.2 + soft);",
         "    vec3 col = mix(uColor, uScanColor, clamp(vScan + vGlint + 0.6 * hov, 0.0, 1.0));   // scan / docking flash / torch",
         "    col = mix(col, uGlintColor, clamp(spec, 0.0, 0.8));",
         // the core is a point light: brightest where a pane faces it, falling off with distance
         "    float d2 = dot(vP, vP), cl = uCoreLight * vPlane * vPlane / (d2 * (0.2 + d2) + 0.001);",
-        "    cl = min(cl, 0.55) * mix(1.0, 0.3, smoothstep(-0.25, 0.25, dot(vN, vv)));   // mostly the inner walls: near panes stay clear over the core",
+        "    cl = min(cl, 0.75) * mix(1.0, 0.3, smoothstep(-0.25, 0.25, dot(vN, vv)));   // mostly the inner walls: near panes stay clear over the core",
         "    col = mix(col, uCoreColor, clamp(cl * 1.6, 0.0, 0.6));",
         "    a += vEnergy * (0.1 + 0.55 * soft);   // the core's light poured into the structure",
         "    col = mix(col, uScanColor, clamp(vEnergy * 1.4, 0.0, 0.6));",
-        "    a = a * mix(uDepthFloor, 1.0, vDepth) + cl * (0.5 + 0.9 * rim);   // far side dimmer, except for the core's light on it",
+        "    col *= mix(vec3(0.5, 0.66, 0.95), vec3(1.0), vDepth);   // the far side cools off",
+        "    a = a * mix(uDepthFloor, 1.0, vDepth * vDepth) + cl * (0.5 + 0.9 * rim);   // far side dimmer, except for the core's light on it",
         "    gl_FragColor = vec4(col, a * uOpacity * vGlaze);",
         "}"
     ].join("\n");
@@ -369,7 +372,8 @@
     // Each pair keeps the vertex order that travels least, so a shard does not flip.
     const PERMS = [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 0, 2]];
     let plan = null;
-    function planShards(A, B) {
+    // fade: a shard is unseen until it sets off (the first build)
+    function planShards(A, B, fade) {
         const Ta = A.T, Tb = B.T, M = Math.max(Ta, Tb);
         const d2 = (a, i, b, j) => { const x = a.tcn[i * 3] - b.tcn[j * 3], y = a.tcn[i * 3 + 1] - b.tcn[j * 3 + 1], z = a.tcn[i * 3 + 2] - b.tcn[j * 3 + 2]; return x * x + y * y + z * z; };
         const n = Ta * Tb, cost = new Float32Array(n), idx = new Uint32Array(n);
@@ -385,6 +389,7 @@
         for (let i = 0; i < Ta; i++) if (!usedA[i]) pairs.push([i, nearest(A, i, B, Tb), 1]);   // merges into a new pane
         for (let j = 0; j < Tb; j++) if (!usedB[j]) pairs.push([nearest(B, j, A, Ta), j, 2]);   // splits off an old pane
         plan = {
+            fade: !!fade,
             M: M, src: new Float32Array(M * 9), dst: new Float32Array(M * 9),
             na: new Float32Array(M * 3), nb: new Float32Array(M * 3), axis: new Float32Array(M * 3),
             spin: new Float32Array(M), delay: new Float32Array(M), locked: new Uint8Array(M), glint: new Float32Array(M)
@@ -417,8 +422,10 @@
         });
         // docking order: bottom-up by landing height, lightly shuffled
         const lag = C.rebuildFx.shards.lagMs || 0, span = Math.max(0, C.build.durationMs - C.rebuildFx.shards.ms - lag);
-        for (let s = 0; s < M; s++) plan.delay[s] = lag + ((plan.delay[s] - lo) / ((hi - lo) || 1) * (1 - C.build.jitter) + Math.random() * C.build.jitter) * span;
+        for (let s = 0; s < M; s++) plan.delay[s] = lag + (Math.pow((plan.delay[s] - lo) / ((hi - lo) || 1), 0.7) * (1 - C.build.jitter) + Math.random() * C.build.jitter) * span;
         flight.geometry.attributes.aBary.needsUpdate = true;
+        flight.geometry.attributes.aDelay.array.fill(0);
+        flight.geometry.attributes.aDelay.needsUpdate = true;
         flight.geometry.setDrawRange(0, M * 3);
     }
 
@@ -426,7 +433,7 @@
     const sv = new Float32Array(9), sc = [0, 0, 0], sn = [0, 0, 0];
     function shardsFrame(dt, time) {
         const fx = C.rebuildFx.shards, L = fx.lift[vp], g = flight.geometry.attributes;
-        const fp = g.position.array, fn = g.aNormalF.array, fgl = g.aGlint.array;
+        const fp = g.position.array, fn = g.aNormalF.array, fgl = g.aGlint.array, fd = g.aDelay.array;
         for (let s = 0; s < plan.M; s++) {
             const u = clamp01((time - plan.delay[s]) / fx.ms), o9 = s * 9, o3 = s * 3;
             const e = travel(u), lf = L * liftAt(u), blend = e, la = lf * (1 - e), lb = lf * e;
@@ -461,7 +468,10 @@
             if (u >= 0.85 && !plan.locked[s]) { plan.locked[s] = 1; plan.glint[s] = 1; }
             if (plan.glint[s] > 0) plan.glint[s] = Math.max(0, plan.glint[s] - dt / fx.glintMs);
             fgl[s * 3] = fgl[s * 3 + 1] = fgl[s * 3 + 2] = plan.glint[s];
+            // the glaze ramp doubles as the fade-in: uGlaze is 1.3 on this mesh
+            if (plan.fade) fd[s * 3] = fd[s * 3 + 1] = fd[s * 3 + 2] = 1.3 - 0.25 * smooth(Math.min(1, u / 0.2));
         }
+        if (plan.fade) g.aDelay.needsUpdate = true;
         g.position.needsUpdate = g.aNormalF.needsUpdate = g.aGlint.needsUpdate = true;
     }
 
@@ -627,7 +637,9 @@
         const ch = COLORS.coreHot, cg = COLORS.coreGlow;
         core.uni.uHot.value.setRGB(ch[0], ch[1], ch[2]);   // only ever called after the core is built
         core.uni.uGlow.value.setRGB(cg[0], cg[1], cg[2]);
-        shared.uCoreColor.value.setRGB(cg[0], cg[1], cg[2]);
+        const cw = C.core.white;
+        shared.uCoreColor.value.setRGB(cg[0] + (1 - cg[0]) * cw, cg[1] + (1 - cg[1]) * cw, cg[2] + (1 - cg[2]) * cw);
+        halo.material.color.setRGB(cg[0], cg[1], cg[2]);
         const ia = COLORS.coreIrid[0], ib = COLORS.coreIrid[1];
         core.uni.uIridA.value.setRGB(ia[0], ia[1], ia[2]); core.uni.uIridB.value.setRGB(ib[0], ib[1], ib[2]);
         core.uni.uIrid.value = COLORS.coreIridK;
@@ -831,22 +843,38 @@
             sl: 0, slv: 0, slAxis: new THREE.Vector3(0, 1, 0), prevScroll: 0, scrollOk: false };
     })();
 
+    // soft halo round the core, so its light reaches past the drop
+    const halo = (function () {
+        const cv = document.createElement("canvas"), n = 128;
+        cv.width = cv.height = n;
+        const g = cv.getContext("2d"), gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+        for (let i = 0; i <= 8; i++) { const r = i / 8; gr.addColorStop(r, "rgba(255,255,255," + (Math.exp(-r * r * 5) * (1 - r)).toFixed(3) + ")"); }
+        g.fillStyle = gr; g.fillRect(0, 0, n, n);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, opacity: 0
+        }));
+        sp.scale.setScalar(C.core.glow.r * 2);
+        return sp;
+    })();
+
     let cur = 0, next = 0, building = false, pending = false, bt = 0;
+    let queued = false;    // a tap that came mid-rebuild: it runs once this one lands
     let glazeT = -1;       // ms into the current solid's glazing (-1 = not started)
     let fxT = 0;           // ms since the tap: drives the blueprint drawing
     let landT = 0;         // ms left of the docking flashes after a rebuild (shards stay on screen)
     let settleT = -1;      // ms into the post-build settle bounce (-1 = idle)
-    let assembling = false; // the first build, from loose struts
+    let assembling = false; // the first build, from loose struts and panes
+    let leadT = 0;         // ms the core still shows alone before the first build
     let pace = 1;          // time scale: above 1 from the first build until its core has formed
     function boot() {
         const prevS = S;
         buildSolids(C.cube[vp].grid);
         if (S !== prevS || !geo) allocate();
         solids.forEach((sd) => { figure.add(sd.glass); figure.add(sd.ghost); });
-        figure.add(core.mesh);
+        figure.add(halo); figure.add(core.mesh);
         allocateFlight(Math.max(...solids.map((sd) => sd.T)));
-        if (assembling) glazeT = 0;   // a viewport switch mid-assembly lands on the finished solid
-        cur %= solids.length; next = cur; building = pending = assembling = false; landT = 0;
+        if (assembling) glazeT = 1e9;   // a viewport switch mid-assembly lands on the finished solid
+        cur %= solids.length; next = cur; building = pending = assembling = queued = false; landT = leadT = 0;
         vis.fill(1); pace = 1;
         const sd = solids[cur];
         pose = { ends: sd.ends.slice(), nrm: sd.nrm.slice(), ctr: sd.ctr.slice() };
@@ -856,8 +884,9 @@
     }
     boot();
 
-    // first build: every strut waits unseen as a stub in a loose cloud round its slot; the outline
-    // draws in, then the usual build flies them home
+    // first build: every strut waits unseen as a stub in a loose cloud round its slot, and so do the
+    // panes; the core shows first, then the usual rebuild flies them home
+    let cloud = null;
     function scatter() {
         const A = C.assemble, e = pose.ends;
         for (let i = 0; i < S; i++) {
@@ -872,22 +901,31 @@
             e.set([mx - ux, my - uy, mz - uz, mx + ux, my + uy, mz + uz], a);
         }
         vis.fill(0);
-        core.out = 1; core.frozen = true;   // the core condenses once the frame stands
-        assembling = pending = true; fxT = 0;
-        pace = A.speed; breath = 0.3;   // a short lead for the outline
+        const sd = solids[cur], tri = sd.tri.slice(), tcn = sd.tcn.slice();
+        for (let t = 0; t < sd.T; t++) for (let d = 0; d < 3; d++) {
+            const c = sd.tcn[t * 3 + d], c2 = c * A.from + (Math.random() * 2 - 1) * A.spread;
+            tcn[t * 3 + d] = c2;
+            for (let k = 0; k < 3; k++) tri[t * 9 + k * 3 + d] = c2 + (sd.tri[t * 9 + k * 3 + d] - c) * A.stub;
+        }
+        cloud = { T: sd.T, tri: tri, tb: sd.tb, tn: sd.tn, tcn: tcn };
+        core.k = 1;   // the core comes up with the page's fade-in
+        assembling = true; leadT = A.leadMs;
+        pace = A.speed;
     }
 
     function startBuild() {
         const sd = solids[next];
         target = assembling ? { ends: sd.ends.slice(), nrm: sd.nrm.slice(), ctr: sd.ctr.slice() } : matchStruts(pose, sd);
-        if (C.rebuildFx.shards.on && !assembling) planShards(solids[cur], sd);
+        if (C.rebuildFx.shards.on) planShards(assembling ? cloud : solids[cur], sd, assembling);
+        if (assembling) firePulse();   // light rolls out from the core to meet the pieces
         // assembly order: bottom-up by landing height (normalized), lightly shuffled
         let lo = Infinity, hi = -Infinity;
         const h = new Float32Array(S), te = target.ends;
         for (let i = 0; i < S; i++) { h[i] = (te[i * 6 + 1] + te[i * 6 + 4]) / 2; lo = Math.min(lo, h[i]); hi = Math.max(hi, h[i]); }
         const span = Math.max(0, C.build.durationMs - C.build.strutMs);
         for (let i = 0; i < S; i++) {
-            const r = (h[i] - lo) / ((hi - lo) || 1) * (1 - C.build.jitter) + Math.random() * C.build.jitter;
+            // the front speeds up as it climbs
+            const r = Math.pow((h[i] - lo) / ((hi - lo) || 1), 0.7) * (1 - C.build.jitter) + Math.random() * C.build.jitter;
             delayMs[i] = r * span;
         }
         locked.fill(0);
@@ -927,7 +965,8 @@
     canvas.addEventListener("pointercancel", endDrag);
     // tap / Enter / Space: rebuild into the next solid once the breathing settles (pending)
     function requestRebuild() {
-        if (building || pending || landT > 0) return;
+        if (assembling || pending) return;
+        if (building || landT > 0) { queued = true; return; }
         next = (cur + 1) % solids.length;
         pending = true; fxT = 0;
     }
@@ -993,7 +1032,7 @@
     // so position and speed stay continuous with no stop between phases.
     const DOCK = 0.85, SNAP = 4 * (1 - DOCK) / (DOCK * Math.PI);   // SNAP matches the arrival speed
     const smooth = (x) => x * x * (3 - 2 * x);
-    const travel = (u) => easeInOut(u < DOCK ? u / DOCK : 1);
+    const travel = (u) => easeInOut(Math.pow(u < DOCK ? u / DOCK : 1, 1.3));   // late peak: the slot pulls the piece in
     function liftAt(u) {
         if (u >= DOCK) { const y = (u - DOCK) / (1 - DOCK); return -SNAP * Math.sin(Math.PI * y) * Math.exp(-4 * y); }
         const x = u / DOCK;
@@ -1070,6 +1109,7 @@
         const bTarget = (pending || building || landT > 0) ? 0 : 1;
         breath += (bTarget - breath) * ease(bTarget ? 0.02 : 0.14);
         const fx = C.rebuildFx;
+        if (leadT > 0 && (leadT -= dt) <= 0) { pending = true; fxT = 0; breath = 0.3; }   // a short run-up for the outline
         if (pending || building) fxT += dt * pace;
         if (pending && breath < 0.02) { breath = 0; pending = false; startBuild(); }
 
@@ -1088,19 +1128,19 @@
                     pop[i * 2] = pop[i * 2 + 1] = 1;
                 }
             }
-            if (fx.shards.on && !assembling) shardsFrame(dt, bt);
+            if (fx.shards.on) shardsFrame(dt, bt);
             if (bt >= C.build.durationMs) {
                 building = false; cur = next;
                 pose = target;
                 // shards already sit in place; otherwise glaze bottom-up
-                const shards = fx.shards.on && !assembling;
-                glazeT = shards ? 1e9 : 0;
-                landT = shards ? fx.shards.glintMs : 0; // let the last docking flashes finish
-                assembling = false; vis.fill(1);
-                settleT = 0; // one small bounce
+                glazeT = fx.shards.on ? 1e9 : 0;
+                landT = fx.shards.on ? fx.shards.glintMs : 0; // let the last docking flashes finish
+                if (assembling) { firePulse(); settleT = 0; }   // the first build lands on a pulse and a bounce
+                assembling = false; vis.fill(1); cloud = null;
             }
         } else if (landT > 0) {
             landT -= dt;
+            if (landT <= 0 && queued) { queued = false; requestRebuild(); }
             shardsFrame(dt, 1e9);
         }
         if (!building) {
@@ -1121,7 +1161,7 @@
         // ----- glass: current solid at rest; flying shards and the next blueprint during a rebuild -----
         if (glazeT >= 0 && !building && !pending) glazeT += dt * pace;
         const gBase = C.glass.opacity[vp] * bootFade;
-        const flying = fx.shards.on && !assembling && (building || landT > 0);
+        const flying = fx.shards.on && (building || landT > 0);
         flight.visible = flying;
         flight.material.uniforms.uOpacity.value = gBase;
         solids.forEach((sd, s) => {
@@ -1146,7 +1186,7 @@
         });
 
         // ----- pulse: a sphere of light rolls out from the core; it starts at rest and always finishes -----
-        if (pulseWait > 0 && !building && !pending && (pulseWait -= dt) <= 0) firePulse();
+        if (pulseWait > 0 && !assembling && !building && !pending && (pulseWait -= dt) <= 0) firePulse();
         let scanY = 99, scanK = 0;
         if (pulseT >= 0) {
             pulseT += dt;
@@ -1159,18 +1199,18 @@
 
         // core: dissolve / gather cycle at rest; a tap pours it into the frame, then it re-forms
         const CR = C.core;
-        const rebuilding = building || pending;
+        const rebuilding = building || pending, pouring = rebuilding && !assembling;   // the first build keeps its core
         core.k += (1 - core.k) * ease(0.03);
         core.flare += ((rebuilding ? 1 : 0) - core.flare) * ease(rebuilding ? 0.05 : 0.02);
         const wasOut = core.out;
         // the cycle freezes during a pour so droplets leave from where they are; it resets once poured out
-        if (rebuilding) { core.out = Math.min(1, core.out + dt / CR.outMs); core.frozen = true; }
+        if (pouring) { core.out = Math.min(1, core.out + dt * pace / CR.outMs); core.frozen = true; }
         else {
             if (core.frozen) { core.clock = 0; core.sp = 0; core.frozen = false; }   // poured out: next it condenses whole
             core.out = Math.max(0, core.out - dt * pace / CR.inMs);
-            if (core.out === 0) pace = 1;
+            if (core.out === 0 && !assembling) pace = 1;
         }
-        if (wasOut > 0 && core.out === 0 && C.rebuildFx.verifyScan) firePulse();   // core re-formed: one pulse
+        if (wasOut > 0 && core.out === 0) { settleT = 0; if (C.rebuildFx.verifyScan) firePulse(); }   // core re-formed: one pulse, one bounce
         const pour = easeInOut(core.out);
         // energy wave: the front expands on a pour and recedes as the core re-forms
         core.energy = clamp01(pour / 0.1);
@@ -1210,6 +1250,7 @@
         core.uni.uBoost.value = 1 + CR.flare * core.flare + 0.35 * scanHit + 0.25 * Math.min(1, Math.abs(core.sl) / CR.slosh.max);   // brightens with the motion
         // fully poured out = nothing left to draw: skip the raymarch entirely
         core.mesh.visible = core.k * bootFade > 0.01 && pour < 0.985;
+        halo.material.opacity = CR.glow.k * core.k * bootFade * (1 + 0.5 * scanHit) * (1 - 0.3 * core.sp) * (1 - pour);
         shared.uCoreLight.value = CR.glassLight * core.k * bootFade * (1 + 0.4 * scanHit) * (1 - 0.35 * core.sp) * (1 - pour);
 
         if (!REDUCED) { t += 0.01 * fr; angle += cube.rot * fr; }
@@ -1279,12 +1320,12 @@
             // beads shrink while their strut is in the air: full size means joined
             asz.array[i] = (1 + 1.2 * pop[i] + 0.6 * lit) * (1 - 0.55 * air[i >> 1]) * vis[i >> 1];
             // struts: lit by the core and by the pulse crossing them, fading toward the far side
-            const sl = Math.max(lit, Math.min(0.8, glow / (0.4 + rr * rr))), q = i * 4;
+            const sl = Math.max(lit, Math.min(0.8, glow / (0.3 + rr * rr))), q = i * 4;
             const dp = clamp01((far + mv[2] * P[j] + mv[6] * P[j + 1] + mv[10] * P[j + 2] + mv[14]) / (far - near));
             lcol.array[q] = CUB[0] + (SC[0] - CUB[0]) * sl;
             lcol.array[q + 1] = CUB[1] + (SC[1] - CUB[1]) * sl;
             lcol.array[q + 2] = CUB[2] + (SC[2] - CUB[2]) * sl;
-            lcol.array[q + 3] = (floor + (1 - floor) * dp) * vis[i >> 1];
+            lcol.array[q + 3] = (floor + (1 - floor) * dp * dp) * vis[i >> 1];
         }
         col.needsUpdate = true;
         lcol.needsUpdate = true;
