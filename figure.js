@@ -1,4 +1,4 @@
-// figure.js: a glass strut-built solid that rebuilds into the next solid on tap.
+// figure.js: a glass strut-built solid that assembles itself on load and rebuilds into the next solid on tap.
 // Needs Three.js r128, #fig-box and #fig-canvas. A page can set window.FIGURE_OPTS = { buildMs }
 // before this file loads to change the rebuild time. All tuning lives in SCENE_CONFIG.
 (function () {
@@ -86,7 +86,9 @@
         // sparkMs: time constant of the lock-in spark; blinkSpeed: slow per-node shimmer
         twinkle: { sparkMs: 260, blinkSpeed: 0.025 },
         wobble: 0.5,           // camera axis precession (0 = plain orbit)
-        entrance: { from: 1.25, ms: 1200 }, // on load, settle in from this scale
+        // on load the struts fly in from a loose cloud (`from` x their slot's distance, plus `spread`)
+        // as short stubs (`stub` of their length) and build the first solid; then the glass and the core follow
+        assemble: { from: 1.3, spread: 0.25, stub: 0.3 },
         bootFadeMs: 500,       // fade-in on load
         panFrac: 0.22,         // desktop: shift the figure toward screen-right (0 = centred)
         // desktop: room the solid needs, so it stays off the text (`text`) and the right edge.
@@ -590,7 +592,7 @@
     // per-vertex line colour (light on the struts) and alpha (far side fainter)
     const lineMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0, vertexColors: true });
     let geo = null, lineGeo = null, pos, col, lcol, asz;
-    let pose, target, delayMs, locked, flash, pop, phase, air;   // air: 0..1, strut off its slot
+    let pose, target, delayMs, locked, flash, pop, phase, air, vis;   // air: 0..1, strut off its slot; vis: 0..1, strut shown
 
     // (re)allocates every per-strut buffer; called on boot and whenever S changes
     function allocate() {
@@ -610,7 +612,7 @@
         figure.add(wire); figure.add(nodes);
         flash = new Float32Array(V); pop = new Float32Array(V); phase = new Float32Array(V);
         for (let i = 0; i < V; i++) phase[i] = Math.random() * Math.PI * 2;
-        delayMs = new Float32Array(S); locked = new Uint8Array(S); air = new Float32Array(S);
+        delayMs = new Float32Array(S); locked = new Uint8Array(S); air = new Float32Array(S); vis = new Float32Array(S);
     }
 
     function applyColors() {
@@ -833,6 +835,7 @@
     let fxT = 0;           // ms since the tap: drives the blueprint drawing
     let landT = 0;         // ms left of the docking flashes after a rebuild (shards stay on screen)
     let settleT = -1;      // ms into the post-build settle bounce (-1 = idle)
+    let assembling = false; // the first build, from loose struts
     function boot() {
         const prevS = S;
         buildSolids(C.cube[vp].grid);
@@ -840,7 +843,9 @@
         solids.forEach((sd) => { figure.add(sd.glass); figure.add(sd.ghost); });
         figure.add(core.mesh);
         allocateFlight(Math.max(...solids.map((sd) => sd.T)));
-        cur %= solids.length; next = cur; building = pending = false; landT = 0;
+        if (assembling) glazeT = 0;   // a viewport switch mid-assembly lands on the finished solid
+        cur %= solids.length; next = cur; building = pending = assembling = false; landT = 0;
+        vis.fill(1);
         const sd = solids[cur];
         pose = { ends: sd.ends.slice(), nrm: sd.nrm.slice(), ctr: sd.ctr.slice() };
         pos.array.set(pose.ends); pos.needsUpdate = true;
@@ -849,9 +854,30 @@
     }
     boot();
 
+    // first build: every strut waits unseen as a stub in a loose cloud round its slot; the outline
+    // draws in, then the usual build flies them home
+    function scatter() {
+        const A = C.assemble, e = pose.ends;
+        for (let i = 0; i < S; i++) {
+            const a = i * 6, dx = e[a + 3] - e[a], dy = e[a + 4] - e[a + 1], dz = e[a + 5] - e[a + 2];
+            const len = Math.hypot(dx, dy, dz);
+            if (len < 1e-6) continue;   // a piece folded into a node stays there
+            const h = len * A.stub / 2, r = () => (Math.random() * 2 - 1) * A.spread;
+            const mx = (e[a] + e[a + 3]) / 2 * A.from + r(), my = (e[a + 1] + e[a + 4]) / 2 * A.from + r(), mz = (e[a + 2] + e[a + 5]) / 2 * A.from + r();
+            let ux = dx / len + r() * 2, uy = dy / len + r() * 2, uz = dz / len + r() * 2;
+            const ul = Math.hypot(ux, uy, uz) || 1;
+            ux *= h / ul; uy *= h / ul; uz *= h / ul;
+            e.set([mx - ux, my - uy, mz - uz, mx + ux, my + uy, mz + uz], a);
+        }
+        vis.fill(0);
+        core.out = 1; core.frozen = true;   // the core condenses once the frame stands
+        assembling = pending = true; fxT = 0;
+    }
+
     function startBuild() {
-        target = matchStruts(pose, solids[next]);
-        if (C.rebuildFx.shards.on) planShards(solids[cur], solids[next]);
+        const sd = solids[next];
+        target = assembling ? { ends: sd.ends.slice(), nrm: sd.nrm.slice(), ctr: sd.ctr.slice() } : matchStruts(pose, sd);
+        if (C.rebuildFx.shards.on && !assembling) planShards(solids[cur], sd);
         // assembly order: bottom-up by landing height (normalized), lightly shuffled
         let lo = Infinity, hi = -Infinity;
         const h = new Float32Array(S), te = target.ends;
@@ -898,7 +924,7 @@
     canvas.addEventListener("pointercancel", endDrag);
     // tap / Enter / Space: rebuild into the next solid once the breathing settles (pending)
     function requestRebuild() {
-        if (building || pending || contracting || landT > 0) return;
+        if (building || pending || landT > 0) return;
         next = (cur + 1) % solids.length;
         pending = true; fxT = 0;
     }
@@ -954,11 +980,8 @@
     // reduced motion: a still view, no orbit, breathing, pulse, lean or coasting; a tap still rebuilds
     const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // entrance: fade in and settle from a slightly larger scale
-    let contracting = !REDUCED;
     let bootAt = 0;        // set when the first frame is due
 
-    const easeOut = (p) => 1 - Math.pow(1 - p, 3);
     const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
     // One continuous flight per piece (strut or shard), u = 0..1 of its own trip.
     // travel: blend from the old slot to the new one, done at DOCK.
@@ -1038,12 +1061,7 @@
 
         const bootFade = Math.min(1, (now - bootAt) / C.bootFadeMs);
 
-        let base = cube.scale * fit;
-        if (contracting) {
-            const p = Math.min((now - bootAt) / C.entrance.ms, 1);
-            base = (C.entrance.from + (cube.scale - C.entrance.from) * easeOut(p)) * fit;
-            if (p >= 1) { contracting = false; glazeT = 0; } // landed: glaze the solid
-        }
+        const base = cube.scale * fit;
 
         // ----- breathing settles before a rebuild and drifts back after it -----
         const bTarget = (pending || building || landT > 0) ? 0 : 1;
@@ -1060,19 +1078,22 @@
                 const u = clamp01((bt - delayMs[i]) / C.build.strutMs);
                 strutAt(i, u, P);
                 air[i] = locked[i] || u >= 0.85 ? 0 : smooth(Math.min(1, u / 0.15));
+                if (assembling) vis[i] = smooth(Math.min(1, u / 0.2));   // a stub shows as it sets off
                 if (u >= 0.85 && !locked[i]) {
                     locked[i] = 1;   // locked in: spark on both ends
                     flash[i * 2] = flash[i * 2 + 1] = 1;
                     pop[i * 2] = pop[i * 2 + 1] = 1;
                 }
             }
-            if (fx.shards.on) shardsFrame(dt, bt);
+            if (fx.shards.on && !assembling) shardsFrame(dt, bt);
             if (bt >= C.build.durationMs) {
                 building = false; cur = next;
                 pose = target;
                 // shards already sit in place; otherwise glaze bottom-up
-                glazeT = fx.shards.on ? 1e9 : 0;
-                landT = fx.shards.on ? fx.shards.glintMs : 0; // let the last docking flashes finish
+                const shards = fx.shards.on && !assembling;
+                glazeT = shards ? 1e9 : 0;
+                landT = shards ? fx.shards.glintMs : 0; // let the last docking flashes finish
+                assembling = false; vis.fill(1);
                 settleT = 0; // one small bounce
             }
         } else if (landT > 0) {
@@ -1097,7 +1118,7 @@
         // ----- glass: current solid at rest; flying shards and the next blueprint during a rebuild -----
         if (glazeT >= 0 && !building && !pending) glazeT += dt;
         const gBase = C.glass.opacity[vp] * bootFade;
-        const flying = fx.shards.on && (building || landT > 0);
+        const flying = fx.shards.on && !assembling && (building || landT > 0);
         flight.visible = flying;
         flight.material.uniforms.uOpacity.value = gBase;
         solids.forEach((sd, s) => {
@@ -1122,7 +1143,7 @@
         });
 
         // ----- pulse: a sphere of light rolls out from the core; it starts at rest and always finishes -----
-        if (pulseWait > 0 && !contracting && !building && !pending && (pulseWait -= dt) <= 0) firePulse();
+        if (pulseWait > 0 && !building && !pending && (pulseWait -= dt) <= 0) firePulse();
         let scanY = 99, scanK = 0;
         if (pulseT >= 0) {
             pulseT += dt;
@@ -1136,7 +1157,7 @@
         // core: dissolve / gather cycle at rest; a tap pours it into the frame, then it re-forms
         const CR = C.core;
         const rebuilding = building || pending;
-        core.k += ((contracting ? 0 : 1) - core.k) * ease(0.03);
+        core.k += (1 - core.k) * ease(0.03);
         core.flare += ((rebuilding ? 1 : 0) - core.flare) * ease(rebuilding ? 0.05 : 0.02);
         const wasOut = core.out;
         // the cycle freezes during a pour so droplets leave from where they are; it resets once poured out
@@ -1252,14 +1273,14 @@
             col.array[j + 1] = g + (ORANGE[1] - g) * f;
             col.array[j + 2] = bl + (ORANGE[2] - bl) * f;
             // beads shrink while their strut is in the air: full size means joined
-            asz.array[i] = (1 + 1.2 * pop[i] + 0.6 * lit) * (1 - 0.55 * air[i >> 1]);
+            asz.array[i] = (1 + 1.2 * pop[i] + 0.6 * lit) * (1 - 0.55 * air[i >> 1]) * vis[i >> 1];
             // struts: lit by the core and by the pulse crossing them, fading toward the far side
             const sl = Math.max(lit, Math.min(0.8, glow / (0.4 + rr * rr))), q = i * 4;
             const dp = clamp01((far + mv[2] * P[j] + mv[6] * P[j + 1] + mv[10] * P[j + 2] + mv[14]) / (far - near));
             lcol.array[q] = CUB[0] + (SC[0] - CUB[0]) * sl;
             lcol.array[q + 1] = CUB[1] + (SC[1] - CUB[1]) * sl;
             lcol.array[q + 2] = CUB[2] + (SC[2] - CUB[2]) * sl;
-            lcol.array[q + 3] = floor + (1 - floor) * dp;
+            lcol.array[q + 3] = (floor + (1 - floor) * dp) * vis[i >> 1];
         }
         col.needsUpdate = true;
         lcol.needsUpdate = true;
@@ -1310,7 +1331,7 @@
     canvas.addEventListener("webglcontextrestored", () => lost(false));
     function start() {
         bootAt = last = performance.now();
-        if (REDUCED) glazeT = 0;
+        if (REDUCED) glazeT = 0; else scatter();
         animate();
     }
     // one shader per task, so no single compile holds the page up and none is left for a rebuild
